@@ -1,12 +1,11 @@
-using Silvanna;
 using Silvanna.Attributes;
-using Silvanna.Core.Configuration;
-using Silvanna.Reporting;
-using Silvanna.Diagnostics;
 using Silvanna.Core.Analysis;
+using Silvanna.Core.Configuration;
 using Silvanna.Core.Engine;
-using System.Text.Json;
 using Silvanna.Core.Reporting;
+using Silvanna.Diagnostics;
+using Silvanna.Reporting;
+using System.Text.Json;
 
 namespace Silvanna.Benchmarks;
 
@@ -20,7 +19,7 @@ public class Program
         Console.WriteLine("🚀 Silvanna Self-Benchmarking Suite");
         Console.WriteLine("====================================\n");
 
-        var config = BenchmarkConfig.CreateBuilder()
+        BenchmarkConfig config = BenchmarkConfig.CreateBuilder()
             .WithWarmupCount(3)
             .WithIterationCount(10)
             .AddDiagnoser<ThreadingDiagnoser>()
@@ -29,7 +28,7 @@ public class Program
             .AddReporter<HtmlReporter>()
             .Build();
 
-        var runner = new BenchmarkRunner(config);
+        BenchmarkRunner runner = new(config);
 
         // Run all benchmark suites
         Console.WriteLine("📊 Running Statistical Analysis Benchmarks...");
@@ -82,7 +81,7 @@ public class StatisticalAnalysisBenchmarks
     public double CalculateMeanOnly()
     {
         double sum = 0;
-        foreach (var m in measurements)
+        foreach (Measurement m in measurements)
         {
             sum += m.ElapsedNanoseconds;
         }
@@ -92,7 +91,7 @@ public class StatisticalAnalysisBenchmarks
     [Benchmark]
     public double CalculateStandardDeviation()
     {
-        var stats = Statistics.Calculate(measurements);
+        Statistics stats = Statistics.Calculate(measurements);
         return stats.StdDev;
     }
 }
@@ -110,7 +109,7 @@ public class OutlierDetectionBenchmarks
     public void Setup()
     {
         measurements = new List<Measurement>(DataSize);
-        
+
         // Normal data
         for (int i = 0; i < DataSize - 5; i++)
         {
@@ -121,7 +120,7 @@ public class OutlierDetectionBenchmarks
                 Operations = 1
             });
         }
-        
+
         // Add outliers
         for (int i = 0; i < 5; i++)
         {
@@ -180,16 +179,27 @@ public class ReportingBenchmarks
     public void Cleanup()
     {
         // Clean up test files
-        if (File.Exists("test.json")) File.Delete("test.json");
-        if (File.Exists("test.csv")) File.Delete("test.csv");
-        if (File.Exists("test-console.txt")) File.Delete("test-console.txt");
+        if (File.Exists("test.json"))
+        {
+            File.Delete("test.json");
+        }
+
+        if (File.Exists("test.csv"))
+        {
+            File.Delete("test.csv");
+        }
+
+        if (File.Exists("test-console.txt"))
+        {
+            File.Delete("test-console.txt");
+        }
     }
 
     [Benchmark]
     public void GenerateConsoleReport()
     {
-        using var writer = new StreamWriter("test-console.txt");
-        var originalOut = Console.Out;
+        using StreamWriter writer = new("test-console.txt");
+        TextWriter originalOut = Console.Out;
         Console.SetOut(writer);
         consoleReporter.ReportSummary(summary);
         Console.SetOut(originalOut);
@@ -209,11 +219,11 @@ public class ReportingBenchmarks
 
     private BenchmarkSummary CreateSampleSummary()
     {
-        var summary = new BenchmarkSummary();
-        
+        BenchmarkSummary summary = new();
+
         for (int i = 0; i < 10; i++)
         {
-            var result = new BenchmarkResult
+            BenchmarkResult result = new()
             {
                 BenchmarkInfo = new BenchmarkInfo(
                     typeof(ReportingBenchmarks),
@@ -227,7 +237,7 @@ public class ReportingBenchmarks
                 result.Measurements.Add(new Measurement
                 {
                     Iteration = j,
-                    ElapsedNanoseconds = 1000 + j * 10,
+                    ElapsedNanoseconds = 1000 + (j * 10),
                     Operations = 1
                 });
             }
@@ -285,14 +295,14 @@ public class SerializationBenchmarks
     [Benchmark]
     public byte[] SerializeToBinary()
     {
-        using var stream = new MemoryStream();
+        using MemoryStream stream = new();
         JsonSerializer.Serialize(stream, result, options);
         return stream.ToArray();
     }
 
     private BenchmarkResult CreateSampleResult()
     {
-        var result = new BenchmarkResult
+        BenchmarkResult result = new()
         {
             BenchmarkInfo = new BenchmarkInfo(
                 typeof(SerializationBenchmarks),
@@ -306,7 +316,7 @@ public class SerializationBenchmarks
             result.Measurements.Add(new Measurement
             {
                 Iteration = i,
-                ElapsedNanoseconds = 1000 + i * 5,
+                ElapsedNanoseconds = 1000 + (i * 5),
                 Operations = 1
             });
         }
