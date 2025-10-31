@@ -1,22 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-      <TargetFrameworks>net8.0;net6.0;netstandard2.1;net472</TargetFrameworks>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-    <PackageId>Silvanna.Reporting</PackageId>
-    <Version>0.1.0</Version>
-      <LangVersion>preview</LangVersion>
-    <Authors>Silvanna Contributors</Authors>
-    <Description>Reporting tools for Silvanna benchmarking library</Description>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
-  </PropertyGroup>
+    <PropertyGroup>
+        <TargetFrameworks>net8.0;net6.0;netstandard2.1;net472</TargetFrameworks>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+        <PackageId>Silvanna.Reporting</PackageId>
+        <Version>0.1.0</Version>
+        <LangVersion>preview</LangVersion>
+        <Authors>Silvanna Contributors</Authors>
+        <Description>Reporting tools for Silvanna benchmarking library</Description>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);CS1591</NoWarn>
+    </PropertyGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\Silvanna.Core\Silvanna.Core.csproj" />
-  </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\Silvanna.Core\Silvanna.Core.csproj" />
+    </ItemGroup>
 
 </Project>

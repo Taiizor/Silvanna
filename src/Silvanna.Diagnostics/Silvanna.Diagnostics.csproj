@@ -1,27 +1,27 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-      <TargetFrameworks>net8.0;net6.0;netstandard2.1;net472</TargetFrameworks>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-      <LangVersion>preview</LangVersion>
-    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-    <PackageId>Silvanna.Diagnostics</PackageId>
-    <Version>0.1.0</Version>
-    <Authors>Silvanna Contributors</Authors>
-    <Description>Diagnostic tools for Silvanna benchmarking library</Description>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
-  </PropertyGroup>
+    <PropertyGroup>
+        <TargetFrameworks>net8.0;net6.0;netstandard2.1;net472</TargetFrameworks>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <LangVersion>preview</LangVersion>
+        <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+        <PackageId>Silvanna.Diagnostics</PackageId>
+        <Version>0.1.0</Version>
+        <Authors>Silvanna Contributors</Authors>
+        <Description>Diagnostic tools for Silvanna benchmarking library</Description>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);CS1591</NoWarn>
+    </PropertyGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\Silvanna.Core\Silvanna.Core.csproj" />
-  </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\Silvanna.Core\Silvanna.Core.csproj" />
+    </ItemGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.1.8" />
-    <PackageReference Include="System.Management" Version="10.0.0-rc.2.25502.107" />
-  </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="System.Management" Version="10.0.0-rc.2.25502.107" />
+        <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.1.8" />
+    </ItemGroup>
 
 </Project>
