@@ -23,10 +23,10 @@ public class Program
         var config = BenchmarkConfig.CreateBuilder()
             .WithWarmupCount(3)
             .WithIterationCount(10)
-            .AddDiagnoser(new MemoryDiagnoser())
-            .AddDiagnoser(new ThreadingDiagnoser())
-            .AddReporter(new ConsoleReporter())
-            .AddReporter(new HtmlReporter("silvanna-benchmark-results.html"))
+            .AddDiagnoser<ThreadingDiagnoser>()
+            .AddDiagnoser<JitDiagnoser>()
+            .AddReporter<ConsoleReporter>()
+            .AddReporter<HtmlReporter>()
             .Build();
 
         var runner = new BenchmarkRunner(config);
@@ -49,7 +49,6 @@ public class Program
 }
 
 [SimpleBenchmark]
-[MemoryDiagnoser]
 public class StatisticalAnalysisBenchmarks
 {
     private List<Measurement> measurements = null!;
@@ -101,7 +100,6 @@ public class StatisticalAnalysisBenchmarks
 [SimpleBenchmark]
 public class OutlierDetectionBenchmarks
 {
-    private OutlierDetector detector = null!;
     private List<Measurement> measurements = null!;
     private Random random = new(42);
 
@@ -111,7 +109,6 @@ public class OutlierDetectionBenchmarks
     [GlobalSetup]
     public void Setup()
     {
-        detector = new OutlierDetector();
         measurements = new List<Measurement>(DataSize);
         
         // Normal data
@@ -140,30 +137,29 @@ public class OutlierDetectionBenchmarks
     [Benchmark]
     public List<Measurement> DetectWithIQR()
     {
-        return detector.DetectOutliers(measurements, OutlierMethod.IQR);
+        return OutlierDetector.DetectOutliers(measurements, OutlierMethod.IQR);
     }
 
     [Benchmark]
     public List<Measurement> DetectWithModifiedZScore()
     {
-        return detector.DetectOutliers(measurements, OutlierMethod.ModifiedZScore);
+        return OutlierDetector.DetectOutliers(measurements, OutlierMethod.ModifiedZScore);
     }
 
     [Benchmark]
     public List<Measurement> DetectWithGrubbs()
     {
-        return detector.DetectOutliers(measurements, OutlierMethod.GrubbsTest);
+        return OutlierDetector.DetectOutliers(measurements, OutlierMethod.GrubbsTest);
     }
 
     [Benchmark]
     public List<Measurement> DetectWithConsensus()
     {
-        return detector.DetectOutliers(measurements, OutlierMethod.Consensus);
+        return OutlierDetector.DetectOutliers(measurements, OutlierMethod.Consensus);
     }
 }
 
 [SimpleBenchmark]
-[MemoryDiagnoser]
 public class ReportingBenchmarks
 {
     private BenchmarkSummary summary = null!;
