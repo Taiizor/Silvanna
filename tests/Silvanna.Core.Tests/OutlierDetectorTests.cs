@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using FluentAssertions;
 using Silvanna.Core.Analysis;
 using Silvanna.Core.Engine;
@@ -13,10 +11,10 @@ namespace Silvanna.Core.Tests
         public void Should_Detect_Outliers_Using_IQR_Method()
         {
             // Arrange
-            var measurements = CreateMeasurementsWithOutliers();
+            List<Measurement> measurements = CreateMeasurementsWithOutliers();
 
             // Act
-            var analysis = OutlierDetector.DetectOutliersIQR(measurements);
+            OutlierAnalysis analysis = OutlierDetector.DetectOutliersIQR(measurements);
 
             // Assert
             analysis.Method.Should().Be("IQR");
@@ -29,10 +27,10 @@ namespace Silvanna.Core.Tests
         public void Should_Detect_Outliers_Using_ModifiedZScore()
         {
             // Arrange
-            var measurements = CreateMeasurementsWithOutliers();
+            List<Measurement> measurements = CreateMeasurementsWithOutliers();
 
             // Act
-            var analysis = OutlierDetector.DetectOutliersModifiedZScore(measurements);
+            OutlierAnalysis analysis = OutlierDetector.DetectOutliersModifiedZScore(measurements);
 
             // Assert
             analysis.Method.Should().Be("ModifiedZScore");
@@ -44,10 +42,10 @@ namespace Silvanna.Core.Tests
         public void Should_Detect_Outliers_Using_Grubbs_Test()
         {
             // Arrange
-            var measurements = CreateMeasurementsWithOutliers();
+            List<Measurement> measurements = CreateMeasurementsWithOutliers();
 
             // Act
-            var analysis = OutlierDetector.DetectOutliersGrubbs(measurements);
+            OutlierAnalysis analysis = OutlierDetector.DetectOutliersGrubbs(measurements);
 
             // Assert
             analysis.Method.Should().Be("Grubbs");
@@ -59,21 +57,21 @@ namespace Silvanna.Core.Tests
         public void Should_Find_Consensus_Outliers_With_MultiMethod()
         {
             // Arrange
-            var measurements = CreateMeasurementsWithObviousOutliers();
+            List<Measurement> measurements = CreateMeasurementsWithObviousOutliers();
 
             // Act
-            var analysis = OutlierDetector.DetectOutliersMultiMethod(measurements);
+            CombinedOutlierAnalysis analysis = OutlierDetector.DetectOutliersMultiMethod(measurements);
 
             // Assert
             analysis.ConsensusOutliers.Should().NotBeEmpty();
             analysis.CleanMeasurements.Count.Should().BeLessThan(measurements.Count);
             analysis.OutlierPercentage.Should().BeGreaterThan(0);
-            
+
             // Consensus outliers should be detected by at least 2 methods
-            var allOutliers = analysis.IQRAnalysis.Outliers
+            IEnumerable<Measurement> allOutliers = analysis.IQRAnalysis.Outliers
                 .Union(analysis.ModifiedZScoreAnalysis.Outliers)
                 .Union(analysis.GrubbsAnalysis.Outliers);
-            
+
             analysis.ConsensusOutliers.Should().BeSubsetOf(allOutliers);
         }
 
@@ -81,17 +79,17 @@ namespace Silvanna.Core.Tests
         public void Should_Handle_Small_Sample_Size()
         {
             // Arrange
-            var measurements = new List<Measurement>
-            {
+            List<Measurement> measurements =
+            [
                 CreateMeasurement(0, 100),
                 CreateMeasurement(1, 110),
                 CreateMeasurement(2, 105)
-            };
+            ];
 
             // Act
-            var iqrAnalysis = OutlierDetector.DetectOutliersIQR(measurements);
-            var modifiedZAnalysis = OutlierDetector.DetectOutliersModifiedZScore(measurements);
-            var grubbsAnalysis = OutlierDetector.DetectOutliersGrubbs(measurements);
+            OutlierAnalysis iqrAnalysis = OutlierDetector.DetectOutliersIQR(measurements);
+            OutlierAnalysis modifiedZAnalysis = OutlierDetector.DetectOutliersModifiedZScore(measurements);
+            OutlierAnalysis grubbsAnalysis = OutlierDetector.DetectOutliersGrubbs(measurements);
 
             // Assert
             iqrAnalysis.CleanMeasurements.Count.Should().Be(3);
@@ -103,10 +101,10 @@ namespace Silvanna.Core.Tests
         public void Should_Handle_No_Outliers()
         {
             // Arrange
-            var measurements = CreateNormalMeasurements();
+            List<Measurement> measurements = CreateNormalMeasurements();
 
             // Act
-            var analysis = OutlierDetector.DetectOutliersMultiMethod(measurements);
+            CombinedOutlierAnalysis analysis = OutlierDetector.DetectOutliersMultiMethod(measurements);
 
             // Assert
             analysis.ConsensusOutliers.Should().BeEmpty();
@@ -118,7 +116,7 @@ namespace Silvanna.Core.Tests
         public void Should_Calculate_IQR_Correctly()
         {
             // Arrange
-            var measurements = new List<Measurement>();
+            List<Measurement> measurements = [];
             var values = new[] { 10, 20, 30, 40, 50, 60, 70, 80, 90 };
             for (int i = 0; i < values.Length; i++)
             {
@@ -126,7 +124,7 @@ namespace Silvanna.Core.Tests
             }
 
             // Act
-            var analysis = OutlierDetector.DetectOutliersIQR(measurements);
+            OutlierAnalysis analysis = OutlierDetector.DetectOutliersIQR(measurements);
 
             // Assert
             analysis.Q1.Should().BeApproximately(30, 5);
@@ -136,50 +134,50 @@ namespace Silvanna.Core.Tests
 
         private List<Measurement> CreateMeasurementsWithOutliers()
         {
-            var measurements = new List<Measurement>();
-            
+            List<Measurement> measurements = [];
+
             // Normal values around 100
             for (int i = 0; i < 20; i++)
             {
                 measurements.Add(CreateMeasurement(i, 95 + (i % 10)));
             }
-            
+
             // Add outliers
             measurements.Add(CreateMeasurement(20, 200)); // High outlier
             measurements.Add(CreateMeasurement(21, 250)); // High outlier
             measurements.Add(CreateMeasurement(22, 20));  // Low outlier
-            
+
             return measurements;
         }
 
         private List<Measurement> CreateMeasurementsWithObviousOutliers()
         {
-            var measurements = new List<Measurement>();
-            
+            List<Measurement> measurements = [];
+
             // Normal values around 100
             for (int i = 0; i < 10; i++)
             {
                 measurements.Add(CreateMeasurement(i, 100 + (i % 5)));
             }
-            
+
             // Add obvious outliers
             measurements.Add(CreateMeasurement(10, 500)); // Very high outlier
             measurements.Add(CreateMeasurement(11, 10));  // Very low outlier
-            
+
             return measurements;
         }
 
         private List<Measurement> CreateNormalMeasurements()
         {
-            var measurements = new List<Measurement>();
-            
+            List<Measurement> measurements = [];
+
             // Normal distribution around 100
             for (int i = 0; i < 20; i++)
             {
                 var value = 100 + (i % 5) - 2; // Small variance
                 measurements.Add(CreateMeasurement(i, value));
             }
-            
+
             return measurements;
         }
 

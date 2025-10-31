@@ -1,14 +1,10 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Silvanna;
 using Silvanna.Attributes;
-using Silvanna.Core.Configuration;
-using Silvanna.Reporting;
-using Silvanna.Diagnostics;
 using Silvanna.Cloud;
+using Silvanna.Core.Configuration;
+using Silvanna.Diagnostics;
+using Silvanna.Reporting;
+using System.Text;
 
 namespace BasicBenchmarks
 {
@@ -16,51 +12,54 @@ namespace BasicBenchmarks
     {
         static void Main(string[] args)
         {
+            Console.InputEncoding = Encoding.UTF8;
+            Console.OutputEncoding = Encoding.UTF8;
+
             Console.WriteLine("Starting Silvanna Basic Benchmarks...");
-            
+
             // Run with default configuration
-            var summary = BenchmarkRunner.Run<StringConcatenationBenchmarks>();
-            
+            BenchmarkSummary summary = BenchmarkRunner.Run<StringConcatenationBenchmarks>();
+
             // Test baseline management and regression detection
             Console.WriteLine("\n=== Testing Baseline Management ===");
-            
+
             // First run: Save as baseline
-            var baselineConfig = BenchmarkConfig.CreateBuilder()
+            BenchmarkConfig baselineConfig = BenchmarkConfig.CreateBuilder()
                 .WithWarmupCount(3)
                 .WithIterationCount(10)
                 .WithMemoryStats(true)
                 .WithRunStrategy(RunStrategy.Throughput)
                 .Build();
-            
+
             baselineConfig.SaveAsBaseline = true;
             baselineConfig.BaselineName = "v1.0-baseline";
-            
-            var baselineRunner = new BenchmarkRunner(baselineConfig)
+
+            BenchmarkRunner baselineRunner = new BenchmarkRunner(baselineConfig)
                 .AddReporter(new JsonReporter())
                 .AddReporter(new CsvReporter());
-            
+
             Console.WriteLine("\n📸 Creating baseline 'v1.0-baseline'...");
-            var baselineResults = baselineRunner.RunBenchmarks<StringConcatenationBenchmarks>();
-            
+            BenchmarkSummary baselineResults = baselineRunner.RunBenchmarks<StringConcatenationBenchmarks>();
+
             // Second run: Compare with baseline
-            var compareConfig = BenchmarkConfig.CreateBuilder()
+            BenchmarkConfig compareConfig = BenchmarkConfig.CreateBuilder()
                 .WithWarmupCount(3)
                 .WithIterationCount(10)
                 .WithMemoryStats(true)
                 .WithRunStrategy(RunStrategy.Throughput)
                 .Build();
-            
+
             compareConfig.BaselineName = "v1.0-baseline";
             compareConfig.DetectRegressions = true;
-            
-            var compareRunner = new BenchmarkRunner(compareConfig)
+
+            BenchmarkRunner compareRunner = new BenchmarkRunner(compareConfig)
                 .AddReporter(new MarkdownReporter());
-            
+
             Console.WriteLine("\n📊 Running benchmarks and comparing with baseline...");
-            var compareResults = compareRunner.RunBenchmarks<StringConcatenationBenchmarks>();
-            
+            BenchmarkSummary compareResults = compareRunner.RunBenchmarks<StringConcatenationBenchmarks>();
+
             // Run with custom configuration and new features
-            var config = BenchmarkConfig.CreateBuilder()
+            BenchmarkConfig config = BenchmarkConfig.CreateBuilder()
                 .WithWarmupCount(3)
                 .WithIterationCount(10)
                 .WithMemoryStats(true)
@@ -68,7 +67,7 @@ namespace BasicBenchmarks
                 .Build();
 
             // Test new reporters and diagnosers
-            var runner = new BenchmarkRunner(config)
+            BenchmarkRunner runner = new BenchmarkRunner(config)
                 .AddReporter(new JsonReporter())
                 .AddReporter(new CsvReporter(includeRawMeasurements: true))
                 .AddReporter(new HtmlReporter())
@@ -79,26 +78,26 @@ namespace BasicBenchmarks
             Console.WriteLine("\nRunning benchmarks with all reporters and diagnosers...");
             runner.RunBenchmarks<CollectionBenchmarks>();
             runner.RunBenchmarks<LinqBenchmarks>();
-            
+
             // Test Hardware Counter Support
             Console.WriteLine("\n=== Testing Hardware Counter Support ===");
-            
-            var hwConfig = BenchmarkConfig.CreateBuilder()
+
+            BenchmarkConfig hwConfig = BenchmarkConfig.CreateBuilder()
                 .WithWarmupCount(2)
                 .WithIterationCount(5)
                 .Build();
-            
-            var hwRunner = new BenchmarkRunner(hwConfig)
+
+            BenchmarkRunner hwRunner = new BenchmarkRunner(hwConfig)
                 .AddDiagnoser(new HardwareCounterDiagnoser())
                 .AddReporter(new JsonReporter("hardware_counters.json"));
-            
+
             Console.WriteLine("\n📊 Running with hardware counter diagnostics...");
             hwRunner.RunBenchmarks<CollectionBenchmarks>();
-            
+
             // Test Cloud Dashboard Integration (optional)
             Console.WriteLine("\n=== Testing Cloud Dashboard Integration ===");
-            
-            var cloudConfig = new CloudDashboardConfig
+
+            CloudDashboardConfig cloudConfig = new()
             {
                 ApiEndpoint = "https://silvanna-dashboard.azurewebsites.net",
                 ProjectId = "silvanna-demo",
@@ -106,20 +105,20 @@ namespace BasicBenchmarks
                 AutoUpload = true,
                 RealTimeMonitoring = false
             };
-            
-            var cloudBenchConfig = BenchmarkConfig.CreateBuilder()
+
+            BenchmarkConfig cloudBenchConfig = BenchmarkConfig.CreateBuilder()
                 .WithWarmupCount(3)
                 .WithIterationCount(5)
                 .Build();
-            
+
             cloudBenchConfig.CloudConfig = cloudConfig;
-            
-            var cloudRunner = new BenchmarkRunner(cloudBenchConfig);
-            
+
+            BenchmarkRunner cloudRunner = new(cloudBenchConfig);
+
             Console.WriteLine("\n☁️ Running benchmarks with cloud dashboard upload...");
             Console.WriteLine("  (Note: Upload will only work with valid API key)");
             cloudRunner.RunBenchmarks<StringConcatenationBenchmarks>();
-            
+
             Console.WriteLine("\nPress any key to exit...");
             Console.ReadKey();
         }
@@ -155,7 +154,7 @@ namespace BasicBenchmarks
         [Benchmark]
         public string StringBuilder()
         {
-            var sb = new StringBuilder();
+            StringBuilder sb = new();
             sb.Append(str1);
             sb.Append(str2);
             return sb.ToString();
@@ -195,8 +194,8 @@ namespace BasicBenchmarks
         public void Setup()
         {
             var data = Enumerable.Range(0, Size).ToArray();
-            list = new List<int>(data);
-            hashSet = new HashSet<int>(data);
+            list = [.. data];
+            hashSet = [.. data];
             dictionary = data.ToDictionary(x => x, x => x);
             array = data;
         }
@@ -252,16 +251,16 @@ namespace BasicBenchmarks
     public class LinqBenchmarks
     {
         private List<Person> people = null!;
-        
+
         [Params(100, 1000)]
         public int Count { get; set; }
 
         [GlobalSetup]
         public void Setup()
         {
-            var random = new Random(42);
+            Random random = new(42);
             people = new List<Person>(Count);
-            
+
             for (int i = 0; i < Count; i++)
             {
                 people.Add(new Person
@@ -279,8 +278,8 @@ namespace BasicBenchmarks
         [Benchmark(Baseline = true)]
         public List<string> WhereSelectLoop()
         {
-            var result = new List<string>();
-            foreach (var person in people)
+            List<string> result = [];
+            foreach (Person person in people)
             {
                 if (person.Age > 30)
                 {
@@ -302,8 +301,8 @@ namespace BasicBenchmarks
         [Benchmark]
         public Dictionary<string, int> GroupByLoop()
         {
-            var result = new Dictionary<string, int>();
-            foreach (var person in people)
+            Dictionary<string, int> result = [];
+            foreach (Person person in people)
             {
                 if (result.ContainsKey(person.City))
                 {
@@ -329,7 +328,7 @@ namespace BasicBenchmarks
         public double AverageAgeLoop()
         {
             double sum = 0;
-            foreach (var person in people)
+            foreach (Person person in people)
             {
                 sum += person.Age;
             }

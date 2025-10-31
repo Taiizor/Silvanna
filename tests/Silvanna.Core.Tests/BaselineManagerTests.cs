@@ -1,5 +1,3 @@
-using System;
-using System.Linq;
 using FluentAssertions;
 using Silvanna.Core.Baseline;
 using Silvanna.Core.Engine;
@@ -13,17 +11,17 @@ namespace Silvanna.Core.Tests
         public void Should_Save_And_Load_Baseline()
         {
             // Arrange
-            var manager = new BaselineManager();
-            var summary = CreateTestSummary();
+            BaselineManager manager = new();
+            BenchmarkSummary summary = CreateTestSummary();
             var baselineName = "test-baseline-" + Guid.NewGuid();
 
             // Act
             manager.SaveBaseline(baselineName, summary, "Test baseline");
-            var baselines = manager.ListBaselines().ToList();
+            List<BaselineInfo> baselines = manager.ListBaselines().ToList();
 
             // Assert
             baselines.Should().Contain(b => b.Name == baselineName);
-            
+
             // Cleanup
             manager.DeleteBaseline(baselineName);
         }
@@ -32,20 +30,14 @@ namespace Silvanna.Core.Tests
         public void Should_Compare_With_Baseline()
         {
             // Arrange
-            var manager = new BaselineManager();
+            BaselineManager manager = new();
             var baselineName = "test-baseline-" + Guid.NewGuid();
-            var baselineSummary = CreateTestSummary();
-            var currentSummary = CreateTestSummary();
-            
-            // Make current results slower
-            foreach (var result in currentSummary.Results)
-            {
-                result.Statistics.Mean *= 1.2; // 20% slower
-            }
+            BenchmarkSummary baselineSummary = CreateTestSummaryWithMean(1000);
+            BenchmarkSummary currentSummary = CreateTestSummaryWithMean(1200); // 20% slower
 
             // Act
             manager.SaveBaseline(baselineName, baselineSummary);
-            var comparison = manager.CompareWithBaseline(baselineName, currentSummary);
+            BaselineComparison comparison = manager.CompareWithBaseline(baselineName, currentSummary);
 
             // Assert
             comparison.Should().NotBeNull();
@@ -62,20 +54,14 @@ namespace Silvanna.Core.Tests
         public void Should_Detect_Improvements()
         {
             // Arrange
-            var manager = new BaselineManager();
+            BaselineManager manager = new();
             var baselineName = "test-baseline-" + Guid.NewGuid();
-            var baselineSummary = CreateTestSummary();
-            var currentSummary = CreateTestSummary();
-            
-            // Make current results faster
-            foreach (var result in currentSummary.Results)
-            {
-                result.Statistics.Mean *= 0.5; // 50% faster
-            }
+            BenchmarkSummary baselineSummary = CreateTestSummaryWithMean(1000);
+            BenchmarkSummary currentSummary = CreateTestSummaryWithMean(500); // 50% faster
 
             // Act
             manager.SaveBaseline(baselineName, baselineSummary);
-            var comparison = manager.CompareWithBaseline(baselineName, currentSummary);
+            BaselineComparison comparison = manager.CompareWithBaseline(baselineName, currentSummary);
 
             // Assert
             comparison.TotalImprovements.Should().BeGreaterThan(0);
@@ -89,14 +75,14 @@ namespace Silvanna.Core.Tests
         public void Should_Delete_Baseline()
         {
             // Arrange
-            var manager = new BaselineManager();
+            BaselineManager manager = new();
             var baselineName = "test-baseline-" + Guid.NewGuid();
-            var summary = CreateTestSummary();
+            BenchmarkSummary summary = CreateTestSummary();
 
             // Act
             manager.SaveBaseline(baselineName, summary);
             manager.DeleteBaseline(baselineName);
-            var baselines = manager.ListBaselines();
+            IEnumerable<BaselineInfo> baselines = manager.ListBaselines();
 
             // Assert
             baselines.Should().NotContain(b => b.Name == baselineName);
@@ -104,34 +90,36 @@ namespace Silvanna.Core.Tests
 
         private BenchmarkSummary CreateTestSummary()
         {
-            var summary = new BenchmarkSummary();
+            return CreateTestSummaryWithMean(1000);
+        }
 
-            var result = new BenchmarkResult
+        private BenchmarkSummary CreateTestSummaryWithMean(double meanTime)
+        {
+            BenchmarkSummary summary = new();
+
+            BenchmarkResult result = new()
             {
                 BenchmarkInfo = new BenchmarkInfo(
                     typeof(TestBenchmark),
                     typeof(TestBenchmark).GetMethod(nameof(TestBenchmark.TestMethod))!,
                     new Silvanna.Attributes.BenchmarkAttribute()
-                ),
-                Statistics = new Statistics
-                {
-                    Mean = 1000,
-                    Median = 950,
-                    Min = 800,
-                    Max = 1200,
-                    StdDev = 100
-                }
+                )
+                // IsSuccess is computed from Error == null, which is the default
             };
 
+            // Add measurements with the specified mean
             for (int i = 0; i < 10; i++)
             {
                 result.Measurements.Add(new Measurement
                 {
                     Iteration = i,
-                    ElapsedNanoseconds = 900 + i * 20,
+                    ElapsedNanoseconds = meanTime + ((i - 5) * 10), // Some variance around mean
                     Operations = 1
                 });
             }
+
+            // Calculate statistics from measurements
+            result.Statistics = Statistics.Calculate(result.Measurements);
 
             summary.Results.Add(result);
             return summary;

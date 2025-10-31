@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using FluentAssertions;
 using Silvanna.Core.Engine;
 using Xunit;
@@ -12,11 +10,11 @@ namespace Silvanna.Core.Tests
         public void Should_Calculate_Mean_Correctly()
         {
             // Arrange
-            var measurements = CreateMeasurements(new[] { 100.0, 200.0, 300.0, 400.0, 500.0 });
-            
+            List<Measurement> measurements = CreateMeasurements(new[] { 100.0, 200.0, 300.0, 400.0, 500.0 });
+
             // Act
-            var stats = Statistics.Calculate(measurements);
-            
+            Statistics stats = Statistics.Calculate(measurements);
+
             // Assert
             stats.Mean.Should().BeApproximately(300.0, 0.01);
         }
@@ -25,11 +23,11 @@ namespace Silvanna.Core.Tests
         public void Should_Calculate_Median_For_Odd_Count()
         {
             // Arrange
-            var measurements = CreateMeasurements(new[] { 100.0, 200.0, 300.0, 400.0, 500.0 });
-            
+            List<Measurement> measurements = CreateMeasurements(new[] { 100.0, 200.0, 300.0, 400.0, 500.0 });
+
             // Act
-            var stats = Statistics.Calculate(measurements);
-            
+            Statistics stats = Statistics.Calculate(measurements);
+
             // Assert
             stats.Median.Should().BeApproximately(300.0, 0.01);
         }
@@ -38,11 +36,11 @@ namespace Silvanna.Core.Tests
         public void Should_Calculate_Median_For_Even_Count()
         {
             // Arrange
-            var measurements = CreateMeasurements(new[] { 100.0, 200.0, 300.0, 400.0 });
-            
+            List<Measurement> measurements = CreateMeasurements(new[] { 100.0, 200.0, 300.0, 400.0 });
+
             // Act
-            var stats = Statistics.Calculate(measurements);
-            
+            Statistics stats = Statistics.Calculate(measurements);
+
             // Assert
             stats.Median.Should().BeApproximately(250.0, 0.01);
         }
@@ -51,11 +49,11 @@ namespace Silvanna.Core.Tests
         public void Should_Calculate_Min_Max_Correctly()
         {
             // Arrange
-            var measurements = CreateMeasurements(new[] { 50.0, 150.0, 250.0, 350.0, 450.0 });
-            
+            List<Measurement> measurements = CreateMeasurements(new[] { 50.0, 150.0, 250.0, 350.0, 450.0 });
+
             // Act
-            var stats = Statistics.Calculate(measurements);
-            
+            Statistics stats = Statistics.Calculate(measurements);
+
             // Assert
             stats.Min.Should().BeApproximately(50.0, 0.01);
             stats.Max.Should().BeApproximately(450.0, 0.01);
@@ -65,11 +63,11 @@ namespace Silvanna.Core.Tests
         public void Should_Calculate_Standard_Deviation()
         {
             // Arrange
-            var measurements = CreateMeasurements(new[] { 2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0 });
-            
+            List<Measurement> measurements = CreateMeasurements(new[] { 2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0 });
+
             // Act
-            var stats = Statistics.Calculate(measurements);
-            
+            Statistics stats = Statistics.Calculate(measurements);
+
             // Assert
             stats.Mean.Should().BeApproximately(5.0, 0.01);
             stats.StdDev.Should().BeApproximately(2.0, 0.01);
@@ -79,11 +77,11 @@ namespace Silvanna.Core.Tests
         public void Should_Calculate_Operations_Per_Second()
         {
             // Arrange
-            var measurements = CreateMeasurements(new[] { 1_000_000.0 }); // 1ms in nanoseconds
-            
+            List<Measurement> measurements = CreateMeasurements(new[] { 1_000_000.0 }); // 1ms in nanoseconds
+
             // Act
-            var stats = Statistics.Calculate(measurements);
-            
+            Statistics stats = Statistics.Calculate(measurements);
+
             // Assert
             stats.OpsPerSecond.Should().BeApproximately(1_000, 0.01); // 1000 ops/sec for 1ms per op
         }
@@ -97,11 +95,11 @@ namespace Silvanna.Core.Tests
             {
                 values[i] = i + 1.0; // 1 to 100
             }
-            var measurements = CreateMeasurements(values);
-            
+            List<Measurement> measurements = CreateMeasurements(values);
+
             // Act
-            var stats = Statistics.Calculate(measurements);
-            
+            Statistics stats = Statistics.Calculate(measurements);
+
             // Assert
             stats.P95.Should().BeApproximately(95.0, 1.0);
             stats.P99.Should().BeApproximately(99.0, 1.0);
@@ -111,11 +109,11 @@ namespace Silvanna.Core.Tests
         public void Should_Handle_Empty_Measurements()
         {
             // Arrange
-            var measurements = new List<Measurement>();
-            
+            List<Measurement> measurements = [];
+
             // Act
-            var stats = Statistics.Calculate(measurements);
-            
+            Statistics stats = Statistics.Calculate(measurements);
+
             // Assert
             stats.Mean.Should().Be(0);
             stats.Median.Should().Be(0);
@@ -132,11 +130,11 @@ namespace Silvanna.Core.Tests
         public void Should_Handle_Single_Measurement()
         {
             // Arrange
-            var measurements = CreateMeasurements(new[] { 100.0 });
-            
+            List<Measurement> measurements = CreateMeasurements(new[] { 100.0 });
+
             // Act
-            var stats = Statistics.Calculate(measurements);
-            
+            Statistics stats = Statistics.Calculate(measurements);
+
             // Assert
             stats.Mean.Should().BeApproximately(100.0, 0.01);
             stats.Median.Should().BeApproximately(100.0, 0.01);
@@ -149,7 +147,7 @@ namespace Silvanna.Core.Tests
 
         private List<Measurement> CreateMeasurements(double[] nanoseconds)
         {
-            var measurements = new List<Measurement>();
+            List<Measurement> measurements = [];
             for (int i = 0; i < nanoseconds.Length; i++)
             {
                 measurements.Add(new Measurement

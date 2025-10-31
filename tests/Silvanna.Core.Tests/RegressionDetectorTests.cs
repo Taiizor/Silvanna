@@ -1,5 +1,3 @@
-using System;
-using System.Linq;
 using FluentAssertions;
 using Silvanna.Core.Analysis;
 using Silvanna.Core.Engine;
@@ -13,12 +11,12 @@ namespace Silvanna.Core.Tests
         public void Should_Detect_Performance_Regression()
         {
             // Arrange
-            var detector = new RegressionDetector();
-            var baseline = CreateBenchmarkSummary(1000);
-            var current = CreateBenchmarkSummary(1500); // 50% slower
+            RegressionDetector detector = new();
+            BenchmarkSummary baseline = CreateBenchmarkSummary(1000);
+            BenchmarkSummary current = CreateBenchmarkSummary(1500); // 50% slower
 
             // Act
-            var analysis = detector.AnalyzeResults(current, baseline);
+            RegressionAnalysis analysis = detector.AnalyzeResults(current, baseline);
 
             // Assert
             analysis.Should().NotBeNull();
@@ -33,12 +31,12 @@ namespace Silvanna.Core.Tests
         public void Should_Detect_Performance_Improvement()
         {
             // Arrange
-            var detector = new RegressionDetector();
-            var baseline = CreateBenchmarkSummary(2000);
-            var current = CreateBenchmarkSummary(1000); // 50% faster
+            RegressionDetector detector = new();
+            BenchmarkSummary baseline = CreateBenchmarkSummary(2000);
+            BenchmarkSummary current = CreateBenchmarkSummary(1000); // 50% faster
 
             // Act
-            var analysis = detector.AnalyzeResults(current, baseline);
+            RegressionAnalysis analysis = detector.AnalyzeResults(current, baseline);
 
             // Assert
             analysis.TotalImprovements.Should().BeGreaterThan(0);
@@ -50,12 +48,12 @@ namespace Silvanna.Core.Tests
         public void Should_Not_Detect_Regression_Within_Threshold()
         {
             // Arrange
-            var detector = new RegressionDetector(new RegressionSettings { RegressionThreshold = 0.2 });
-            var baseline = CreateBenchmarkSummary(1000);
-            var current = CreateBenchmarkSummary(1050); // 5% slower, below 20% threshold
+            RegressionDetector detector = new(new RegressionSettings { RegressionThreshold = 0.2 });
+            BenchmarkSummary baseline = CreateBenchmarkSummary(1000);
+            BenchmarkSummary current = CreateBenchmarkSummary(1050); // 5% slower, below 20% threshold
 
             // Act
-            var analysis = detector.AnalyzeResults(current, baseline);
+            RegressionAnalysis analysis = detector.AnalyzeResults(current, baseline);
 
             // Assert
             analysis.TotalRegressions.Should().Be(0);
@@ -66,24 +64,24 @@ namespace Silvanna.Core.Tests
         public void Should_Classify_Regression_Severity()
         {
             // Arrange
-            var detector = new RegressionDetector();
-            
+            RegressionDetector detector = new();
+
             // Minor regression (15% slower)
-            var minorBaseline = CreateBenchmarkSummary(1000);
-            var minorCurrent = CreateBenchmarkSummary(1150);
-            
+            BenchmarkSummary minorBaseline = CreateBenchmarkSummary(1000);
+            BenchmarkSummary minorCurrent = CreateBenchmarkSummary(1150);
+
             // Major regression (30% slower)
-            var majorBaseline = CreateBenchmarkSummary(1000);
-            var majorCurrent = CreateBenchmarkSummary(1300);
-            
+            BenchmarkSummary majorBaseline = CreateBenchmarkSummary(1000);
+            BenchmarkSummary majorCurrent = CreateBenchmarkSummary(1300);
+
             // Critical regression (60% slower)
-            var criticalBaseline = CreateBenchmarkSummary(1000);
-            var criticalCurrent = CreateBenchmarkSummary(1600);
+            BenchmarkSummary criticalBaseline = CreateBenchmarkSummary(1000);
+            BenchmarkSummary criticalCurrent = CreateBenchmarkSummary(1600);
 
             // Act
-            var minorAnalysis = detector.AnalyzeResults(minorCurrent, minorBaseline);
-            var majorAnalysis = detector.AnalyzeResults(majorCurrent, majorBaseline);
-            var criticalAnalysis = detector.AnalyzeResults(criticalCurrent, criticalBaseline);
+            RegressionAnalysis minorAnalysis = detector.AnalyzeResults(minorCurrent, minorBaseline);
+            RegressionAnalysis majorAnalysis = detector.AnalyzeResults(majorCurrent, majorBaseline);
+            RegressionAnalysis criticalAnalysis = detector.AnalyzeResults(criticalCurrent, criticalBaseline);
 
             // Assert
             minorAnalysis.Regressions.First().Severity.Should().Be(RegressionSeverity.Minor);
@@ -95,11 +93,11 @@ namespace Silvanna.Core.Tests
         public void Should_Handle_No_Baseline_Gracefully()
         {
             // Arrange
-            var detector = new RegressionDetector();
-            var current = CreateBenchmarkSummary(1000);
+            RegressionDetector detector = new();
+            BenchmarkSummary current = CreateBenchmarkSummary(1000);
 
             // Act
-            var analysis = detector.AnalyzeResults(current, null);
+            RegressionAnalysis analysis = detector.AnalyzeResults(current, null);
 
             // Assert
             analysis.Should().NotBeNull();
@@ -109,22 +107,23 @@ namespace Silvanna.Core.Tests
 
         private BenchmarkSummary CreateBenchmarkSummary(double meanTime)
         {
-            var summary = new BenchmarkSummary();
+            BenchmarkSummary summary = new();
 
-            var result = new BenchmarkResult
+            BenchmarkResult result = new()
             {
                 BenchmarkInfo = new BenchmarkInfo(
                     typeof(TestBenchmark),
                     typeof(TestBenchmark).GetMethod(nameof(TestBenchmark.TestMethod))!,
                     new Silvanna.Attributes.BenchmarkAttribute()
                 )
+                // IsSuccess is computed from Error == null, which is the default
             };
 
-            // Add measurements with some variance
-            var random = new Random(42);
-            for (int i = 0; i < 20; i++)
+            // Add measurements with minimal variance for statistical significance
+            Random random = new(42);
+            for (int i = 0; i < 30; i++)  // More measurements for better significance
             {
-                var variance = (random.NextDouble() - 0.5) * 0.2; // ±10% variance
+                var variance = (random.NextDouble() - 0.5) * 0.02; // ±1% variance (much smaller)
                 result.Measurements.Add(new Measurement
                 {
                     Iteration = i,

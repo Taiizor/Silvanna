@@ -1,10 +1,7 @@
-using System;
-using System.Linq;
-using System.Reflection;
 using FluentAssertions;
-using Silvanna;
 using Silvanna.Attributes;
 using Silvanna.Core.Engine;
+using System.Reflection;
 using Xunit;
 
 namespace Silvanna.Core.Tests
@@ -15,12 +12,12 @@ namespace Silvanna.Core.Tests
         public void Should_Discover_Benchmarks_With_SimpleBenchmark_Attribute()
         {
             // Arrange
-            var runner = new BenchmarkRunner();
-            var type = typeof(TestBenchmarkClass);
-            
+            BenchmarkRunner runner = new();
+            Type type = typeof(TestBenchmarkClass);
+
             // Act
-            var benchmarks = DiscoverBenchmarks(runner, type);
-            
+            List<BenchmarkInfo> benchmarks = DiscoverBenchmarks(runner, type);
+
             // Assert
             benchmarks.Should().NotBeEmpty();
             benchmarks.Should().HaveCount(2);
@@ -31,13 +28,13 @@ namespace Silvanna.Core.Tests
         public void Should_Identify_Baseline_Benchmark()
         {
             // Arrange
-            var runner = new BenchmarkRunner();
-            var type = typeof(TestBenchmarkClass);
-            
+            BenchmarkRunner runner = new();
+            Type type = typeof(TestBenchmarkClass);
+
             // Act
-            var benchmarks = DiscoverBenchmarks(runner, type);
-            var baseline = benchmarks.FirstOrDefault(b => b.IsBaseline);
-            
+            List<BenchmarkInfo> benchmarks = DiscoverBenchmarks(runner, type);
+            BenchmarkInfo? baseline = benchmarks.FirstOrDefault(b => b.IsBaseline);
+
             // Assert
             baseline.Should().NotBeNull();
             baseline!.Method.Name.Should().Be("BaselineMethod");
@@ -47,12 +44,12 @@ namespace Silvanna.Core.Tests
         public void Should_Discover_Setup_And_Cleanup_Methods()
         {
             // Arrange
-            var runner = new BenchmarkRunner();
-            var type = typeof(TestBenchmarkClass);
-            
+            BenchmarkRunner runner = new();
+            Type type = typeof(TestBenchmarkClass);
+
             // Act
-            var benchmarks = DiscoverBenchmarks(runner, type);
-            
+            List<BenchmarkInfo> benchmarks = DiscoverBenchmarks(runner, type);
+
             // Assert
             benchmarks.Should().AllSatisfy(benchmark =>
             {
@@ -67,12 +64,12 @@ namespace Silvanna.Core.Tests
         public void Should_Skip_Benchmarks_With_Skip_Attribute()
         {
             // Arrange
-            var runner = new BenchmarkRunner();
-            var type = typeof(SkippedBenchmarkClass);
-            
+            BenchmarkRunner runner = new();
+            Type type = typeof(SkippedBenchmarkClass);
+
             // Act
-            var benchmarks = DiscoverBenchmarks(runner, type);
-            
+            List<BenchmarkInfo> benchmarks = DiscoverBenchmarks(runner, type);
+
             // Assert
             benchmarks.Should().BeEmpty();
         }
@@ -81,24 +78,24 @@ namespace Silvanna.Core.Tests
         public void Should_Discover_Parameterized_Benchmarks()
         {
             // Arrange
-            var runner = new BenchmarkRunner();
-            var type = typeof(ParameterizedBenchmarkClass);
-            
+            BenchmarkRunner runner = new();
+            Type type = typeof(ParameterizedBenchmarkClass);
+
             // Act
-            var benchmarks = DiscoverBenchmarks(runner, type);
-            
+            List<BenchmarkInfo> benchmarks = DiscoverBenchmarks(runner, type);
+
             // Assert
             benchmarks.Should().HaveCount(1);
-            var benchmark = benchmarks.First();
+            BenchmarkInfo benchmark = benchmarks.First();
             benchmark.ParameterSets.Should().HaveCount(3); // 3 values in Params
             benchmark.ParameterSets.Select(p => p.Values["Size"]).Should().BeEquivalentTo(new[] { 10, 100, 1000 });
         }
 
         private List<BenchmarkInfo> DiscoverBenchmarks(BenchmarkRunner runner, Type type)
         {
-            var method = typeof(BenchmarkRunner).GetMethod("DiscoverBenchmarks", 
+            MethodInfo? method = typeof(BenchmarkRunner).GetMethod("DiscoverBenchmarks",
                 BindingFlags.NonPublic | BindingFlags.Instance);
-            
+
             return (List<BenchmarkInfo>)method!.Invoke(runner, new[] { type })!;
         }
 
