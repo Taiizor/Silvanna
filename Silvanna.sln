@@ -20,6 +20,38 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "samples", "samples", "{AC7F
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BasicBenchmarks", "samples\BasicBenchmarks\BasicBenchmarks.csproj", "{E5F6A7B8-C9D0-1234-EF56-78901234EF01}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Silvanna", "src\Silvanna\Silvanna.csproj", "{B4E5C8D0-1234-5678-9ABC-DEF012345679}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Silvanna.Benchmarks", "benchmarks\Silvanna.Benchmarks\Silvanna.Benchmarks.csproj", "{C5F6D9E1-2345-6789-ABCD-EF0123456789}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "benchmarks", "benchmarks", "{D6G7E0F2-3456-789A-BCDE-F01234567890}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "docs", "docs", "{E7H8F1G3-4567-89AB-CDEF-012345678901}"
+	ProjectSection(SolutionItems) = preProject
+		docs\getting-started.md = docs\getting-started.md
+		docs\api-reference\index.md = docs\api-reference\index.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{F8I9G2H4-5678-9ABC-DEF0-123456789012}"
+	ProjectSection(SolutionItems) = preProject
+		.editorconfig = .editorconfig
+		.gitignore = .gitignore
+		.gitattributes = .gitattributes
+		Directory.Build.props = Directory.Build.props
+		Directory.Packages.props = Directory.Packages.props
+		global.json = global.json
+		LICENSE = LICENSE
+		README.md = README.md
+		CHANGELOG.md = CHANGELOG.md
+		CONTRIBUTING.md = CONTRIBUTING.md
+		CODE_OF_CONDUCT.md = CODE_OF_CONDUCT.md
+		SECURITY.md = SECURITY.md
+		PROJECT_STATUS.md = PROJECT_STATUS.md
+		SILVANNA_PROJECT_SPECIFICATION.md = SILVANNA_PROJECT_SPECIFICATION.md
+		NuGet.Config = NuGet.Config
+		.dockerignore = .dockerignore
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -50,6 +82,14 @@ Global
 		{E5F6A7B8-C9D0-1234-EF56-78901234EF01}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{E5F6A7B8-C9D0-1234-EF56-78901234EF01}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{E5F6A7B8-C9D0-1234-EF56-78901234EF01}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B4E5C8D0-1234-5678-9ABC-DEF012345679}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B4E5C8D0-1234-5678-9ABC-DEF012345679}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B4E5C8D0-1234-5678-9ABC-DEF012345679}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B4E5C8D0-1234-5678-9ABC-DEF012345679}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C5F6D9E1-2345-6789-ABCD-EF0123456789}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C5F6D9E1-2345-6789-ABCD-EF0123456789}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C5F6D9E1-2345-6789-ABCD-EF0123456789}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C5F6D9E1-2345-6789-ABCD-EF0123456789}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -61,6 +101,8 @@ Global
 		{D5E6F7A8-B9C0-2345-EF67-89012345EF67} = {8B5F5A73-2C8F-4D86-B0F3-9C8B6A7C9F2D}
 		{D4E5F6A7-B8C9-0123-DE45-67890123DEF0} = {9C6E6A74-3D9F-5E87-C1F4-A0D9C8B7A6E3}
 		{E5F6A7B8-C9D0-1234-EF56-78901234EF01} = {AC7F7B84-4E9A-6F98-D2F5-B1E0D9C8B7A4}
+		{B4E5C8D0-1234-5678-9ABC-DEF012345679} = {8B5F5A73-2C8F-4D86-B0F3-9C8B6A7C9F2D}
+		{C5F6D9E1-2345-6789-ABCD-EF0123456789} = {D6G7E0F2-3456-789A-BCDE-F01234567890}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {F7G8H9I0-J1K2-3L4M-5N6O-7P8Q9R0S1T2U}

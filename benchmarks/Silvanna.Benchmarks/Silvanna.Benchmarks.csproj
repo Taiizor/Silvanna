@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Silvanna.Core\Silvanna.Core.csproj" />
+    <ProjectReference Include="..\..\src\Silvanna.Reporting\Silvanna.Reporting.csproj" />
+    <ProjectReference Include="..\..\src\Silvanna.Diagnostics\Silvanna.Diagnostics.csproj" />
+  </ItemGroup>
+
+</Project>

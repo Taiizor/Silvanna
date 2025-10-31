@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net6.0;netstandard2.1;net472</TargetFrameworks>
+    <PackageId>Silvanna</PackageId>
+    <Title>Silvanna</Title>
+    <Description>Silvanna - High-Performance .NET Benchmarking Library. This is a metapackage that includes all Silvanna components.</Description>
+    <IsPackable>true</IsPackable>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Silvanna.Core\Silvanna.Core.csproj" PrivateAssets="None" />
+    <ProjectReference Include="..\Silvanna.Reporting\Silvanna.Reporting.csproj" PrivateAssets="None" />
+    <ProjectReference Include="..\Silvanna.Diagnostics\Silvanna.Diagnostics.csproj" PrivateAssets="None" />
+    <ProjectReference Include="..\Silvanna.Cloud\Silvanna.Cloud.csproj" PrivateAssets="None" />
+  </ItemGroup>
+
+</Project>

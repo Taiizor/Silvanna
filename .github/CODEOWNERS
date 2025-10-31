@@ -1,0 +1,38 @@
+# CODEOWNERS for Silvanna
+# This file defines the code owners for different parts of the project
+# These owners will be automatically requested for review when PRs touch their areas
+
+# Default owners for everything
+* @Taiizor
+
+# Core library
+/src/Silvanna.Core/ @Taiizor
+/tests/Silvanna.Core.Tests/ @Taiizor
+
+# Reporting modules
+/src/Silvanna.Reporting/ @Taiizor
+
+# Diagnostic modules
+/src/Silvanna.Diagnostics/ @Taiizor
+
+# Cloud integration
+/src/Silvanna.Cloud/ @Taiizor
+
+# Documentation
+/docs/ @Taiizor
+*.md @Taiizor
+
+# Build and CI/CD
+/.github/ @Taiizor
+*.props @Taiizor
+*.targets @Taiizor
+*.yml @Taiizor
+*.yaml @Taiizor
+
+# Project files
+*.csproj @Taiizor
+*.sln @Taiizor
+
+# Samples and benchmarks
+/samples/ @Taiizor
+/benchmarks/ @Taiizor

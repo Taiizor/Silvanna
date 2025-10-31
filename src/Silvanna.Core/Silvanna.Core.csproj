@@ -1,21 +1,11 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
         <TargetFrameworks>net8.0;net6.0;netstandard2.1;net472</TargetFrameworks>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
-        <LangVersion>latest</LangVersion>
-        <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-        <PackageId>Silvanna</PackageId>
-        <Version>0.1.0</Version>
-        <Authors>Silvanna Contributors</Authors>
-        <Description>High-Performance .NET Benchmarking Library</Description>
-        <PackageLicenseExpression>MIT</PackageLicenseExpression>
-        <PackageProjectUrl>https://github.com/Taiizor/Silvanna</PackageProjectUrl>
-        <RepositoryUrl>https://github.com/Taiizor/Silvanna</RepositoryUrl>
-        <PackageTags>benchmark;performance;testing;diagnostics;profiling</PackageTags>
-        <GenerateDocumentationFile>true</GenerateDocumentationFile>
-        <NoWarn>$(NoWarn);CS1591</NoWarn>
+        <PackageId>Silvanna.Core</PackageId>
+        <Title>Silvanna Core</Title>
+        <Description>Core benchmarking engine for Silvanna - High-Performance .NET Benchmarking Library</Description>
+        <IsPackable>true</IsPackable>
     </PropertyGroup>
 
     <ItemGroup>
