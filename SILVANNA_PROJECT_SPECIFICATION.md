@@ -268,19 +268,19 @@ public class AsyncBenchmarks
 - [x] GC pressure analysis
 - [x] Async/await support
 - [x] Parametrized benchmarks
-- [ ] Process isolation
+- [x] Process isolation
 
 ### Phase 3: Advanced Features (v0.7.0 - v0.9.0)
 - [ ] Hardware counter support
 - [ ] Multi-targeting support
 - [x] Advanced statistical analysis
-- [ ] Regression detection
+- [x] Regression detection
 - [x] Custom diagnosers API
 
 ### Phase 4: Reporting & Integration (v1.0.0)
 - [x] HTML report generation
 - [x] JSON/CSV export for CI/CD integration
-- [ ] Performance baseline management
+- [x] Performance baseline management
 - [ ] Cloud dashboard integration
 - [ ] VS/Rider plugin development
 

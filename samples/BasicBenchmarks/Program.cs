@@ -14,10 +14,51 @@ namespace BasicBenchmarks
     {
         static void Main(string[] args)
         {
+            Console.InputEncoding = Encoding.UTF8;
+            Console.OutputEncoding = Encoding.UTF8;
+
             Console.WriteLine("Starting Silvanna Basic Benchmarks...");
             
             // Run with default configuration
             var summary = BenchmarkRunner.Run<StringConcatenationBenchmarks>();
+            
+            // Test baseline management and regression detection
+            Console.WriteLine("\n=== Testing Baseline Management ===");
+            
+            // First run: Save as baseline
+            var baselineConfig = BenchmarkConfig.CreateBuilder()
+                .WithWarmupCount(3)
+                .WithIterationCount(10)
+                .WithMemoryStats(true)
+                .WithRunStrategy(RunStrategy.Throughput)
+                .Build();
+            
+            baselineConfig.SaveAsBaseline = true;
+            baselineConfig.BaselineName = "v1.0-baseline";
+            
+            var baselineRunner = new BenchmarkRunner(baselineConfig)
+                .AddReporter(new JsonReporter())
+                .AddReporter(new CsvReporter());
+            
+            Console.WriteLine("\n📸 Creating baseline 'v1.0-baseline'...");
+            var baselineResults = baselineRunner.RunBenchmarks<StringConcatenationBenchmarks>();
+            
+            // Second run: Compare with baseline
+            var compareConfig = BenchmarkConfig.CreateBuilder()
+                .WithWarmupCount(3)
+                .WithIterationCount(10)
+                .WithMemoryStats(true)
+                .WithRunStrategy(RunStrategy.Throughput)
+                .Build();
+            
+            compareConfig.BaselineName = "v1.0-baseline";
+            compareConfig.DetectRegressions = true;
+            
+            var compareRunner = new BenchmarkRunner(compareConfig)
+                .AddReporter(new MarkdownReporter());
+            
+            Console.WriteLine("\n📊 Running benchmarks and comparing with baseline...");
+            var compareResults = compareRunner.RunBenchmarks<StringConcatenationBenchmarks>();
             
             // Run with custom configuration and new features
             var config = BenchmarkConfig.CreateBuilder()

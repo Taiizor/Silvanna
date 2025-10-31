@@ -11,6 +11,8 @@ using Silvanna.Core.Configuration;
 using Silvanna.Core.Reporting;
 using Silvanna.Core.Analysis;
 using Silvanna.Core.Diagnostics;
+using Silvanna.Core.Baseline;
+using Silvanna.Core.Engine.ProcessIsolation;
 
 namespace Silvanna
 {
@@ -22,6 +24,9 @@ namespace Silvanna
         private readonly BenchmarkConfig _config;
         private readonly List<IReporter> _reporters;
         private readonly List<IDiagnoser> _diagnosers;
+        private readonly BaselineManager _baselineManager;
+        private readonly RegressionDetector _regressionDetector;
+        private IsolatedBenchmarkExecutor? _isolatedExecutor;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="BenchmarkRunner"/> class with default configuration.
@@ -38,6 +43,13 @@ namespace Silvanna
             _config = config ?? throw new ArgumentNullException(nameof(config));
             _reporters = new List<IReporter> { new ConsoleReporter() };
             _diagnosers = new List<IDiagnoser>();
+            _baselineManager = new BaselineManager();
+            _regressionDetector = new RegressionDetector();
+            
+            if (_config.ProcessIsolation)
+            {
+                _isolatedExecutor = new IsolatedBenchmarkExecutor(_config);
+            }
         }
 
         /// <summary>
@@ -278,6 +290,58 @@ namespace Silvanna
                 }
                 
                 result.Statistics = Statistics.Calculate(result.Measurements);
+            }
+
+            // Regression detection if enabled
+            if (_config.DetectRegressions)
+            {
+                Console.WriteLine("\n📊 Performing regression analysis...");
+                var regressionAnalysis = _regressionDetector.AnalyzeResults(summary);
+                
+                if (regressionAnalysis.HasCriticalRegressions)
+                {
+                    Console.ForegroundColor = ConsoleColor.Red;
+                    Console.WriteLine($"❌ CRITICAL: {regressionAnalysis.TotalRegressions} performance regressions detected!");
+                    foreach (var regression in regressionAnalysis.Regressions)
+                    {
+                        Console.WriteLine($"  - {regression.BenchmarkName}: {regression.PercentChange:+0.0}% slower (Severity: {regression.Severity})");
+                    }
+                    Console.ResetColor();
+                }
+                
+                if (regressionAnalysis.TotalImprovements > 0)
+                {
+                    Console.ForegroundColor = ConsoleColor.Green;
+                    Console.WriteLine($"✅ {regressionAnalysis.TotalImprovements} performance improvements detected!");
+                    Console.ResetColor();
+                }
+            }
+
+            // Compare with baseline if specified
+            if (!string.IsNullOrEmpty(_config.BaselineName))
+            {
+                Console.WriteLine($"\n📈 Comparing with baseline '{_config.BaselineName}'...");
+                try
+                {
+                    var comparison = _baselineManager.CompareWithBaseline(_config.BaselineName, summary);
+                    Console.WriteLine($"  Average speedup: {comparison.AverageSpeedup:F2}x");
+                    Console.WriteLine($"  Improvements: {comparison.TotalImprovements}, Regressions: {comparison.TotalRegressions}");
+                    
+                    // Export comparison report
+                    var reportPath = "baseline_comparison.html";
+                    _baselineManager.ExportComparisonReport(comparison, reportPath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"  ⚠️ Failed to compare with baseline: {ex.Message}");
+                }
+            }
+
+            // Save as baseline if requested
+            if (_config.SaveAsBaseline && !string.IsNullOrEmpty(_config.BaselineName))
+            {
+                Console.WriteLine($"\n💾 Saving results as baseline '{_config.BaselineName}'...");
+                _baselineManager.SaveBaseline(_config.BaselineName, summary);
             }
 
             // Report summary

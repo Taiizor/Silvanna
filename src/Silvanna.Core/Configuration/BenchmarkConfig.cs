@@ -49,6 +49,21 @@ namespace Silvanna.Core.Configuration
         public bool DetectOutliers { get; set; } = true;
 
         /// <summary>
+        /// Gets or sets whether to detect regressions.
+        /// </summary>
+        public bool DetectRegressions { get; set; } = true;
+
+        /// <summary>
+        /// Gets or sets the baseline name for comparison.
+        /// </summary>
+        public string? BaselineName { get; set; }
+
+        /// <summary>
+        /// Gets or sets whether to save results as baseline.
+        /// </summary>
+        public bool SaveAsBaseline { get; set; } = false;
+
+        /// <summary>
         /// Gets or sets the run strategy.
         /// </summary>
         public RunStrategy RunStrategy { get; set; } = RunStrategy.Throughput;
