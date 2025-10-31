@@ -235,17 +235,17 @@ namespace Silvanna.Core.Analysis
             
             foreach (var outlier in iqrAnalysis.Outliers)
             {
-                outlierCounts[outlier] = outlierCounts.GetValueOrDefault(outlier, 0) + 1;
+                outlierCounts[outlier] = outlierCounts.ContainsKey(outlier) ? outlierCounts[outlier] + 1 : 1;
             }
             
             foreach (var outlier in modifiedZScoreAnalysis.Outliers)
             {
-                outlierCounts[outlier] = outlierCounts.GetValueOrDefault(outlier, 0) + 1;
+                outlierCounts[outlier] = outlierCounts.ContainsKey(outlier) ? outlierCounts[outlier] + 1 : 1;
             }
             
             foreach (var outlier in grubbsAnalysis.Outliers)
             {
-                outlierCounts[outlier] = outlierCounts.GetValueOrDefault(outlier, 0) + 1;
+                outlierCounts[outlier] = outlierCounts.ContainsKey(outlier) ? outlierCounts[outlier] + 1 : 1;
             }
 
             var consensusOutliers = outlierCounts

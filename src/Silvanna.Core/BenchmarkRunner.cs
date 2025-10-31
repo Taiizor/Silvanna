@@ -323,7 +323,7 @@ namespace Silvanna
                 Console.WriteLine($"\n📈 Comparing with baseline '{_config.BaselineName}'...");
                 try
                 {
-                    var comparison = _baselineManager.CompareWithBaseline(_config.BaselineName, summary);
+                    var comparison = _baselineManager.CompareWithBaseline(_config.BaselineName!, summary);
                     Console.WriteLine($"  Average speedup: {comparison.AverageSpeedup:F2}x");
                     Console.WriteLine($"  Improvements: {comparison.TotalImprovements}, Regressions: {comparison.TotalRegressions}");
                     
@@ -341,7 +341,7 @@ namespace Silvanna
             if (_config.SaveAsBaseline && !string.IsNullOrEmpty(_config.BaselineName))
             {
                 Console.WriteLine($"\n💾 Saving results as baseline '{_config.BaselineName}'...");
-                _baselineManager.SaveBaseline(_config.BaselineName, summary);
+                _baselineManager.SaveBaseline(_config.BaselineName!, summary);
             }
 
             // Report summary
@@ -351,24 +351,27 @@ namespace Silvanna
             }
 
             // Upload to cloud dashboard if configured
-            if (_config.CloudConfig?.AutoUpload == true)
+            // Note: CloudConfig is typed as object to avoid circular dependency
+            // Actual cloud upload implementation would require casting to proper type
+            if (_config.CloudConfig != null)
             {
-                _ = Task.Run(async () =>
+                try
                 {
-                    try
+                    var cloudConfigType = _config.CloudConfig.GetType();
+                    var autoUploadProp = cloudConfigType.GetProperty("AutoUpload");
+                    if (autoUploadProp != null)
                     {
-                        using var cloudClient = new Cloud.CloudDashboardClient(_config.CloudConfig);
-                        var uploadResult = await cloudClient.UploadResultsAsync(summary);
-                        if (uploadResult.Success)
+                        var value = autoUploadProp.GetValue(_config.CloudConfig);
+                        if (value is bool autoUpload && autoUpload)
                         {
-                            Console.WriteLine($"\n☁️ Results available at: {uploadResult.DashboardUrl}");
+                            Console.WriteLine("\n☁️ Cloud dashboard upload configured (implementation requires Silvanna.Cloud package)");
                         }
                     }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"\n⚠️ Failed to upload to cloud: {ex.Message}");
-                    }
-                });
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"\n⚠️ Failed to process cloud config: {ex.Message}");
+                }
             }
 
             return summary;
@@ -448,7 +451,12 @@ namespace Silvanna
             return new Measurement
             {
                 Iteration = iteration,
+                // TotalNanoseconds is available in .NET 7+, calculate manually for older versions
+#if NET7_0_OR_GREATER
                 ElapsedNanoseconds = stopwatch.Elapsed.TotalNanoseconds,
+#else
+                ElapsedNanoseconds = stopwatch.Elapsed.TotalMilliseconds * 1_000_000,
+#endif
                 Operations = benchmarkInfo.OperationsPerInvoke
             };
         }
@@ -460,7 +468,12 @@ namespace Silvanna
             var gen0Before = GC.CollectionCount(0);
             var gen1Before = GC.CollectionCount(1);
             var gen2Before = GC.CollectionCount(2);
-            var allocatedBefore = GC.GetTotalAllocatedBytes(precise: true);
+            
+#if NET5_0_OR_GREATER
+            var allocatedBefore = GC.GetTotalAllocatedBytes(true);
+#else
+            var allocatedBefore = GC.GetTotalMemory(false);
+#endif
 
             const int operations = 100;
             for (int i = 0; i < operations; i++)
@@ -469,7 +482,13 @@ namespace Silvanna
                 task?.GetAwaiter().GetResult();
             }
 
-            var allocatedAfter = GC.GetTotalAllocatedBytes(precise: true);
+            ForceGarbageCollection();
+            
+#if NET5_0_OR_GREATER
+            var allocatedAfter = GC.GetTotalAllocatedBytes(true);
+#else
+            var allocatedAfter = GC.GetTotalMemory(false);
+#endif
             var gen0After = GC.CollectionCount(0);
             var gen1After = GC.CollectionCount(1);
             var gen2After = GC.CollectionCount(2);

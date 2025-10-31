@@ -156,12 +156,20 @@ namespace Silvanna.Core.Engine.ProcessIsolation
         private async Task WriteRequestAsync(string path, IsolatedExecutionRequest request)
         {
             var json = JsonSerializer.Serialize(request, new JsonSerializerOptions { WriteIndented = true });
+#if NET5_0_OR_GREATER
             await File.WriteAllTextAsync(path, json);
+#else
+            await Task.Run(() => File.WriteAllText(path, json));
+#endif
         }
 
         private async Task<IsolatedExecutionResult> ReadResponseAsync(string path)
         {
+#if NET5_0_OR_GREATER
             var json = await File.ReadAllTextAsync(path);
+#else
+            var json = await Task.Run(() => File.ReadAllText(path));
+#endif
             return JsonSerializer.Deserialize<IsolatedExecutionResult>(json) 
                 ?? throw new InvalidOperationException("Failed to deserialize response");
         }

@@ -7,6 +7,7 @@
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>Silvanna.Reporting</PackageId>
     <Version>0.1.0</Version>
+      <LangVersion>preview</LangVersion>
     <Authors>Silvanna Contributors</Authors>
     <Description>Reporting tools for Silvanna benchmarking library</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

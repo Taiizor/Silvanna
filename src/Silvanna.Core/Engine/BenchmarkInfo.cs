@@ -126,17 +126,22 @@ namespace Silvanna.Core.Engine
         /// </summary>
         public void Apply(object instance, Type type)
         {
-            foreach (var (name, value) in Values)
+            foreach (var kvp in Values)
             {
+                var name = kvp.Key;
+                var value = kvp.Value;
+                
                 var property = type.GetProperty(name, BindingFlags.Public | BindingFlags.Instance);
                 if (property != null)
                 {
                     property.SetValue(instance, value);
-                    continue;
                 }
-
+                
                 var field = type.GetField(name, BindingFlags.Public | BindingFlags.Instance);
-                field?.SetValue(instance, value);
+                if (field != null)
+                {
+                    field.SetValue(instance, value);
+                }
             }
         }
     }
