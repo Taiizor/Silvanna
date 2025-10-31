@@ -64,6 +64,11 @@ namespace Silvanna.Core.Configuration
         public bool SaveAsBaseline { get; set; } = false;
 
         /// <summary>
+        /// Gets or sets the cloud dashboard configuration.
+        /// </summary>
+        public object? CloudConfig { get; set; }
+
+        /// <summary>
         /// Gets or sets the run strategy.
         /// </summary>
         public RunStrategy RunStrategy { get; set; } = RunStrategy.Throughput;

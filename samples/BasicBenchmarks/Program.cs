@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using Silvanna;
 using Silvanna.Attributes;
 using Silvanna.Core.Configuration;
 using Silvanna.Reporting;
 using Silvanna.Diagnostics;
+using Silvanna.Cloud;
 
 namespace BasicBenchmarks
 {
@@ -14,9 +16,6 @@ namespace BasicBenchmarks
     {
         static void Main(string[] args)
         {
-            Console.InputEncoding = Encoding.UTF8;
-            Console.OutputEncoding = Encoding.UTF8;
-
             Console.WriteLine("Starting Silvanna Basic Benchmarks...");
             
             // Run with default configuration
@@ -80,6 +79,46 @@ namespace BasicBenchmarks
             Console.WriteLine("\nRunning benchmarks with all reporters and diagnosers...");
             runner.RunBenchmarks<CollectionBenchmarks>();
             runner.RunBenchmarks<LinqBenchmarks>();
+            
+            // Test Hardware Counter Support
+            Console.WriteLine("\n=== Testing Hardware Counter Support ===");
+            
+            var hwConfig = BenchmarkConfig.CreateBuilder()
+                .WithWarmupCount(2)
+                .WithIterationCount(5)
+                .Build();
+            
+            var hwRunner = new BenchmarkRunner(hwConfig)
+                .AddDiagnoser(new HardwareCounterDiagnoser())
+                .AddReporter(new JsonReporter("hardware_counters.json"));
+            
+            Console.WriteLine("\n📊 Running with hardware counter diagnostics...");
+            hwRunner.RunBenchmarks<CollectionBenchmarks>();
+            
+            // Test Cloud Dashboard Integration (optional)
+            Console.WriteLine("\n=== Testing Cloud Dashboard Integration ===");
+            
+            var cloudConfig = new CloudDashboardConfig
+            {
+                ApiEndpoint = "https://silvanna-dashboard.azurewebsites.net",
+                ProjectId = "silvanna-demo",
+                BranchName = "main",
+                AutoUpload = true,
+                RealTimeMonitoring = false
+            };
+            
+            var cloudBenchConfig = BenchmarkConfig.CreateBuilder()
+                .WithWarmupCount(3)
+                .WithIterationCount(5)
+                .Build();
+            
+            cloudBenchConfig.CloudConfig = cloudConfig;
+            
+            var cloudRunner = new BenchmarkRunner(cloudBenchConfig);
+            
+            Console.WriteLine("\n☁️ Running benchmarks with cloud dashboard upload...");
+            Console.WriteLine("  (Note: Upload will only work with valid API key)");
+            cloudRunner.RunBenchmarks<StringConcatenationBenchmarks>();
             
             Console.WriteLine("\nPress any key to exit...");
             Console.ReadKey();

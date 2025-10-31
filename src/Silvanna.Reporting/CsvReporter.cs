@@ -75,7 +75,8 @@ namespace Silvanna.Reporting
 
             // Group results for baseline calculation
             var groupedResults = summary.Results
-                .GroupBy(r => r.BenchmarkInfo.Type.FullName)
+                .Where(r => r.IsSuccess)
+                .GroupBy(r => r.BenchmarkInfo.Type.FullName ?? r.BenchmarkInfo.Type.Name)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
             foreach (var (typeName, typeResults) in groupedResults)

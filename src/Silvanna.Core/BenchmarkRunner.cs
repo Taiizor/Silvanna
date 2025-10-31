@@ -350,6 +350,27 @@ namespace Silvanna
                 reporter.ReportSummary(summary);
             }
 
+            // Upload to cloud dashboard if configured
+            if (_config.CloudConfig?.AutoUpload == true)
+            {
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        using var cloudClient = new Cloud.CloudDashboardClient(_config.CloudConfig);
+                        var uploadResult = await cloudClient.UploadResultsAsync(summary);
+                        if (uploadResult.Success)
+                        {
+                            Console.WriteLine($"\n☁️ Results available at: {uploadResult.DashboardUrl}");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"\n⚠️ Failed to upload to cloud: {ex.Message}");
+                    }
+                });
+            }
+
             return summary;
         }
 
