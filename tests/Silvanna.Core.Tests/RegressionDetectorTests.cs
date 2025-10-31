@@ -123,7 +123,7 @@ namespace Silvanna.Core.Tests
             Random random = new(42);
             for (int i = 0; i < 30; i++)  // More measurements for better significance
             {
-                var variance = (random.NextDouble() - 0.5) * 0.02; // ±1% variance (much smaller)
+                double variance = (random.NextDouble() - 0.5) * 0.02; // ±1% variance (much smaller)
                 result.Measurements.Add(new Measurement
                 {
                     Iteration = i,

@@ -1,10 +1,9 @@
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
 using System.Runtime.InteropServices;
 using Silvanna.Core.Diagnostics;
 using Silvanna.Core.Engine;
+using System.Management;
+
 #if NET6_0_OR_GREATER
 using System.Diagnostics.Tracing;
 #endif
@@ -16,12 +15,12 @@ namespace Silvanna.Diagnostics
     /// </summary>
     public class HardwareCounterDiagnoser : IDiagnoser
     {
-        private readonly List<HardwareCounterSnapshot> _snapshots = new();
+        private readonly List<HardwareCounterSnapshot> _snapshots = [];
         private readonly bool _isWindows;
         private readonly bool _isLinux;
         private string _currentBenchmark = "";
         private Process _currentProcess = null!;
-        
+
 #if NET6_0_OR_GREATER
         private EventSource? _eventSource;
         private EventListener? _eventListener;
@@ -48,7 +47,7 @@ namespace Silvanna.Diagnostics
                 InitializeETW();
             }
 #endif
-            
+
             if (_isLinux)
             {
                 InitializePerf();
@@ -62,7 +61,7 @@ namespace Silvanna.Diagnostics
             {
                 // Create custom event source for hardware counters
                 _eventSource = new EventSource("Silvanna-HardwareCounters");
-                
+
                 // Create event listener
                 _eventListener = new HardwareEventListener();
                 _eventListener.EnableEvents(_eventSource, EventLevel.Verbose);
@@ -81,14 +80,14 @@ namespace Silvanna.Diagnostics
             try
             {
                 // Check if perf is available
-                var perfProcess = new ProcessStartInfo("perf", "--version")
+                ProcessStartInfo perfProcess = new("perf", "--version")
                 {
                     RedirectStandardOutput = true,
                     UseShellExecute = false,
                     CreateNoWindow = true
                 };
-                
-                using var process = Process.Start(perfProcess);
+
+                using Process? process = Process.Start(perfProcess);
                 if (process != null)
                 {
                     process.WaitForExit(1000);
@@ -112,7 +111,7 @@ namespace Silvanna.Diagnostics
         public void BeforeIteration(int iteration)
         {
             // Take snapshot before iteration
-            var snapshot = CaptureSnapshot();
+            HardwareCounterSnapshot snapshot = CaptureSnapshot();
             snapshot.Iteration = iteration;
             snapshot.IsBeforeIteration = true;
             _snapshots.Add(snapshot);
@@ -121,14 +120,14 @@ namespace Silvanna.Diagnostics
         public void AfterIteration(int iteration, TimeSpan elapsed)
         {
             // Take snapshot after iteration
-            var snapshot = CaptureSnapshot();
+            HardwareCounterSnapshot snapshot = CaptureSnapshot();
             snapshot.Iteration = iteration;
             snapshot.IsBeforeIteration = false;
             snapshot.ElapsedTime = elapsed;
             _snapshots.Add(snapshot);
 
             // Calculate deltas
-            var beforeSnapshot = _snapshots.LastOrDefault(s => s.Iteration == iteration && s.IsBeforeIteration);
+            HardwareCounterSnapshot? beforeSnapshot = _snapshots.LastOrDefault(s => s.Iteration == iteration && s.IsBeforeIteration);
             if (beforeSnapshot != null)
             {
                 CalculateDeltas(beforeSnapshot, snapshot);
@@ -138,13 +137,13 @@ namespace Silvanna.Diagnostics
         public void AfterBenchmark(BenchmarkInfo benchmarkInfo)
         {
             // Report hardware counter statistics
-            var iterationSnapshots = _snapshots.Where(s => !s.IsBeforeIteration).ToList();
+            List<HardwareCounterSnapshot> iterationSnapshots = _snapshots.Where(s => !s.IsBeforeIteration).ToList();
             if (iterationSnapshots.Any())
             {
                 var avgCacheMisses = iterationSnapshots.Average(s => s.CacheMissesPerOperation);
                 var avgBranchMispredictions = iterationSnapshots.Average(s => s.BranchMispredictionsPerOperation);
                 var avgInstructions = iterationSnapshots.Average(s => s.InstructionsRetired);
-                
+
                 if (avgCacheMisses > 0 || avgBranchMispredictions > 0)
                 {
                     Console.WriteLine($"  Hardware: Cache misses/op: {avgCacheMisses:F2}, Branch mispred/op: {avgBranchMispredictions:F2}");
@@ -164,12 +163,12 @@ namespace Silvanna.Diagnostics
 
         public DiagnosticResult GetResults()
         {
-            var result = new DiagnosticResult
+            DiagnosticResult result = new()
             {
                 DiagnoserName = Name
             };
 
-            var benchmarkSnapshots = _snapshots.Where(s => !s.IsBeforeIteration).ToList();
+            List<HardwareCounterSnapshot> benchmarkSnapshots = _snapshots.Where(s => !s.IsBeforeIteration).ToList();
             if (benchmarkSnapshots.Any())
             {
                 result.Metrics["AvgCacheMisses"] = benchmarkSnapshots.Average(s => s.L1CacheMisses);
@@ -181,7 +180,7 @@ namespace Silvanna.Diagnostics
                 result.Metrics["AvgIPC"] = benchmarkSnapshots.Average(s => s.InstructionsPerCycle);
 
                 // Add detailed data points
-                foreach (var snapshot in benchmarkSnapshots)
+                foreach (HardwareCounterSnapshot snapshot in benchmarkSnapshots)
                 {
                     result.DataPoints.Add(new DataPoint
                     {
@@ -224,7 +223,7 @@ namespace Silvanna.Diagnostics
 
         private HardwareCounterSnapshot CaptureSnapshot()
         {
-            var snapshot = new HardwareCounterSnapshot
+            HardwareCounterSnapshot snapshot = new()
             {
                 Timestamp = DateTime.UtcNow,
                 BenchmarkName = _currentBenchmark
@@ -252,9 +251,9 @@ namespace Silvanna.Diagnostics
             try
             {
                 // Use WMI or Performance Counters
-                using var searcher = new System.Management.ManagementObjectSearcher(
+                using ManagementObjectSearcher searcher = new(
                     "SELECT * FROM Win32_PerfRawData_PerfOS_Processor WHERE Name='_Total'");
-                
+
                 foreach (System.Management.ManagementObject obj in searcher.Get())
                 {
                     snapshot.CpuCycles = Convert.ToInt64(obj["TimeStamp_PerfTime"] ?? 0);
@@ -295,7 +294,7 @@ namespace Silvanna.Diagnostics
             _currentProcess.Refresh();
             snapshot.CpuCycles = _currentProcess.TotalProcessorTime.Ticks;
             snapshot.InstructionsRetired = snapshot.CpuCycles * 2; // Rough estimate
-            
+
             // Estimate cache behavior from working set changes
             snapshot.L1CacheMisses = _currentProcess.WorkingSet64 / 64; // Rough estimate based on cache line size
         }
@@ -311,15 +310,15 @@ namespace Silvanna.Diagnostics
 
             // Calculate derived metrics
             after.InstructionsPerCycle = after.CpuCycles > 0 ? (double)after.InstructionsRetired / after.CpuCycles : 0;
-            after.CacheMissesPerOperation = after.InstructionsRetired > 0 ? 
+            after.CacheMissesPerOperation = after.InstructionsRetired > 0 ?
                 (double)(after.L1CacheMisses + after.L2CacheMisses + after.L3CacheMisses) / after.InstructionsRetired : 0;
-            after.BranchMispredictionsPerOperation = after.InstructionsRetired > 0 ? 
+            after.BranchMispredictionsPerOperation = after.InstructionsRetired > 0 ?
                 (double)after.BranchMispredictions / after.InstructionsRetired : 0;
-            
+
             var totalCacheMisses = after.L1CacheMisses + after.L2CacheMisses + after.L3CacheMisses;
             var totalMemoryAccesses = after.InstructionsRetired / 4; // Rough estimate
             after.CacheMissRate = totalMemoryAccesses > 0 ? (double)totalCacheMisses / totalMemoryAccesses : 0;
-            
+
             var totalBranches = after.InstructionsRetired / 7; // Rough estimate
             after.BranchMispredictionRate = totalBranches > 0 ? (double)after.BranchMispredictions / totalBranches : 0;
         }
@@ -339,7 +338,7 @@ namespace Silvanna.Diagnostics
             public long BranchMispredictions { get; set; }
             public long InstructionsRetired { get; set; }
             public long CpuCycles { get; set; }
-            
+
             // Derived metrics
             public double InstructionsPerCycle { get; set; }
             public double CacheMissesPerOperation { get; set; }

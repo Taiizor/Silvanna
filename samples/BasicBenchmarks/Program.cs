@@ -193,7 +193,7 @@ namespace BasicBenchmarks
         [GlobalSetup]
         public void Setup()
         {
-            var data = Enumerable.Range(0, Size).ToArray();
+            int[] data = Enumerable.Range(0, Size).ToArray();
             list = [.. data];
             hashSet = [.. data];
             dictionary = data.ToDictionary(x => x, x => x);

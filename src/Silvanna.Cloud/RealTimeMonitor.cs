@@ -1,11 +1,7 @@
-using System;
-using System.Collections.Generic;
+using Silvanna.Core.Engine;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
-using Silvanna.Core.Engine;
 
 namespace Silvanna.Cloud
 {
@@ -57,13 +53,15 @@ namespace Silvanna.Cloud
         public async Task ConnectAsync()
         {
             if (_isConnected)
+            {
                 return;
+            }
 
             try
             {
                 _webSocket = new ClientWebSocket();
                 _cancellationTokenSource = new CancellationTokenSource();
-                
+
                 // Add authentication header if API key is provided
                 if (!string.IsNullOrEmpty(_config.ApiKey))
                 {
@@ -71,12 +69,12 @@ namespace Silvanna.Cloud
                 }
 
                 // Convert HTTP endpoint to WebSocket endpoint
-                var wsEndpoint = _config.ApiEndpoint
+                string wsEndpoint = _config.ApiEndpoint
                     .Replace("https://", "wss://")
                     .Replace("http://", "ws://");
-                
-                var wsUri = new Uri($"{wsEndpoint}/ws/monitor");
-                
+
+                Uri wsUri = new($"{wsEndpoint}/ws/monitor");
+
                 await _webSocket.ConnectAsync(wsUri, _cancellationTokenSource.Token);
                 _isConnected = true;
 
@@ -89,10 +87,10 @@ namespace Silvanna.Cloud
                 });
 
                 Connected?.Invoke(this, EventArgs.Empty);
-                
+
                 // Start receiving messages
                 _ = Task.Run(ReceiveLoop, _cancellationTokenSource.Token);
-                
+
                 Console.WriteLine($"🌐 Connected to real-time dashboard: {wsUri}");
             }
             catch (Exception ex)
@@ -130,7 +128,7 @@ namespace Silvanna.Cloud
                 };
 
                 await SendMessageAsync(message);
-                
+
                 // Process queued results
                 while (_resultQueue.Count > 0 && _isConnected)
                 {
@@ -150,7 +148,9 @@ namespace Silvanna.Cloud
         public async Task SendMetricAsync(string name, double value, Dictionary<string, object>? tags = null)
         {
             if (!_isConnected)
+            {
                 return;
+            }
 
             await SendMessageAsync(new
             {
@@ -158,7 +158,7 @@ namespace Silvanna.Cloud
                 name,
                 value,
                 timestamp = DateTime.UtcNow,
-                tags = tags ?? new Dictionary<string, object>()
+                tags = tags ?? []
             });
         }
 
@@ -168,7 +168,9 @@ namespace Silvanna.Cloud
         public async Task RequestLiveComparisonAsync(string baselineRunId)
         {
             if (!_isConnected)
+            {
                 return;
+            }
 
             await SendMessageAsync(new
             {
@@ -181,19 +183,21 @@ namespace Silvanna.Cloud
         private async Task SendMessageAsync(object message)
         {
             if (_webSocket?.State != WebSocketState.Open)
+            {
                 return;
+            }
 
-            var json = JsonSerializer.Serialize(message, _jsonOptions);
-            var bytes = Encoding.UTF8.GetBytes(json);
-            var buffer = new ArraySegment<byte>(bytes);
-            
+            string json = JsonSerializer.Serialize(message, _jsonOptions);
+            byte[] bytes = Encoding.UTF8.GetBytes(json);
+            ArraySegment<byte> buffer = new(bytes);
+
             await _webSocket.SendAsync(buffer, WebSocketMessageType.Text, true, CancellationToken.None);
         }
 
         private async Task ReceiveLoop()
         {
-            var buffer = new ArraySegment<byte>(new byte[4096]);
-            var messageBuilder = new StringBuilder();
+            ArraySegment<byte> buffer = new(new byte[4096]);
+            StringBuilder messageBuilder = new();
 
             while (_webSocket?.State == WebSocketState.Open && !_cancellationTokenSource!.Token.IsCancellationRequested)
             {
@@ -205,7 +209,7 @@ namespace Silvanna.Cloud
                     do
                     {
                         result = await _webSocket.ReceiveAsync(buffer, _cancellationTokenSource.Token);
-                        
+
                         if (result.MessageType == WebSocketMessageType.Close)
                         {
                             await DisconnectAsync();
@@ -214,7 +218,7 @@ namespace Silvanna.Cloud
 
                         if (result.MessageType == WebSocketMessageType.Text)
                         {
-                            var text = Encoding.UTF8.GetString(buffer.Array!, buffer.Offset, result.Count);
+                            string text = Encoding.UTF8.GetString(buffer.Array!, buffer.Offset, result.Count);
                             messageBuilder.Append(text);
                         }
                     } while (!result.EndOfMessage);
@@ -241,7 +245,7 @@ namespace Silvanna.Cloud
                 if (message != null)
                 {
                     MessageReceived?.Invoke(this, message);
-                    
+
                     // Handle specific message types
                     switch (message.Type?.ToLower())
                     {
@@ -269,20 +273,22 @@ namespace Silvanna.Cloud
         public async Task DisconnectAsync()
         {
             if (!_isConnected)
+            {
                 return;
+            }
 
             _isConnected = false;
             _cancellationTokenSource?.Cancel();
 
             if (_webSocket?.State == WebSocketState.Open)
             {
-                await _webSocket.CloseAsync(WebSocketCloseStatus.NormalClosure, 
+                await _webSocket.CloseAsync(WebSocketCloseStatus.NormalClosure,
                     "Closing connection", CancellationToken.None);
             }
 
             _webSocket?.Dispose();
             _webSocket = null;
-            
+
             Disconnected?.Invoke(this, EventArgs.Empty);
             Console.WriteLine("🔌 Disconnected from real-time dashboard");
         }
@@ -316,7 +322,7 @@ namespace Silvanna.Cloud
         public double ExpectedPerformance { get; set; }
         public double Deviation { get; set; }
         public string Severity { get; set; } = "";
-        public List<string> Recommendations { get; set; } = new();
+        public List<string> Recommendations { get; set; } = [];
     }
 
     /// <summary>

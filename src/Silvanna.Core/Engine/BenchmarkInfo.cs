@@ -1,6 +1,5 @@
-using System;
-using System.Reflection;
 using Silvanna.Attributes;
+using System.Reflection;
 
 namespace Silvanna.Core.Engine
 {
@@ -52,7 +51,7 @@ namespace Silvanna.Core.Engine
         /// <summary>
         /// Gets the parameter sets for this benchmark.
         /// </summary>
-        public List<ParameterSet> ParameterSets { get; set; } = new();
+        public List<ParameterSet> ParameterSets { get; set; } = [];
 
         /// <summary>
         /// Initializes a new instance of the <see cref="BenchmarkInfo"/> class.
@@ -69,7 +68,7 @@ namespace Silvanna.Core.Engine
         /// </summary>
         public object CreateInstance()
         {
-            return Activator.CreateInstance(Type) 
+            return Activator.CreateInstance(Type)
                 ?? throw new InvalidOperationException($"Failed to create instance of {Type.Name}");
         }
 
@@ -106,7 +105,7 @@ namespace Silvanna.Core.Engine
         /// <summary>
         /// Gets the parameter values keyed by property/field name.
         /// </summary>
-        public Dictionary<string, object?> Values { get; } = new();
+        public Dictionary<string, object?> Values { get; } = [];
 
         /// <summary>
         /// Gets the display name for this parameter set.
@@ -115,8 +114,12 @@ namespace Silvanna.Core.Engine
         {
             get
             {
-                if (Values.Count == 0) return "Default";
-                var parts = Values.Select(kvp => $"{kvp.Key}={kvp.Value}");
+                if (Values.Count == 0)
+                {
+                    return "Default";
+                }
+
+                IEnumerable<string> parts = Values.Select(kvp => $"{kvp.Key}={kvp.Value}");
                 return string.Join(", ", parts);
             }
         }
@@ -126,18 +129,18 @@ namespace Silvanna.Core.Engine
         /// </summary>
         public void Apply(object instance, Type type)
         {
-            foreach (var kvp in Values)
+            foreach (KeyValuePair<string, object?> kvp in Values)
             {
-                var name = kvp.Key;
-                var value = kvp.Value;
-                
-                var property = type.GetProperty(name, BindingFlags.Public | BindingFlags.Instance);
+                string name = kvp.Key;
+                object? value = kvp.Value;
+
+                PropertyInfo property = type.GetProperty(name, BindingFlags.Public | BindingFlags.Instance);
                 if (property != null)
                 {
                     property.SetValue(instance, value);
                 }
-                
-                var field = type.GetField(name, BindingFlags.Public | BindingFlags.Instance);
+
+                FieldInfo field = type.GetField(name, BindingFlags.Public | BindingFlags.Instance);
                 if (field != null)
                 {
                     field.SetValue(instance, value);

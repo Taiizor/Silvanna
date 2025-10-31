@@ -1,11 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using System.Text;
 using Silvanna.Core.Engine;
 using Silvanna.Core.Reporting;
+using System.Globalization;
+using System.Text;
 
 namespace Silvanna.Reporting
 {
@@ -17,7 +13,7 @@ namespace Silvanna.Reporting
         private readonly string _outputPath;
         private readonly bool _includeRawMeasurements;
         private readonly CultureInfo _culture;
-        private readonly List<BenchmarkResult> _results = new();
+        private readonly List<BenchmarkResult> _results = [];
         private DateTime _startTime;
 
         /// <summary>
@@ -50,7 +46,7 @@ namespace Silvanna.Reporting
         {
             GenerateCsvReport(summary);
             Console.WriteLine($"CSV report saved to: {Path.GetFullPath(_outputPath)}");
-            
+
             if (_includeRawMeasurements)
             {
                 GenerateRawMeasurementsReport(summary);
@@ -59,40 +55,40 @@ namespace Silvanna.Reporting
 
         private void GenerateCsvReport(BenchmarkSummary summary)
         {
-            using var writer = new StreamWriter(_outputPath, false, Encoding.UTF8);
-            
+            using StreamWriter writer = new(_outputPath, false, Encoding.UTF8);
+
             // Write header
-            var headers = new List<string>
-            {
+            List<string> headers =
+            [
                 "Type", "Method", "Parameters",
                 "Mean (ns)", "Median (ns)", "Min (ns)", "Max (ns)",
                 "StdDev", "StdError", "P95", "P99",
                 "Ops/Sec", "Is Baseline", "Ratio to Baseline",
                 "Allocated (bytes)", "Gen0/1000", "Gen1/1000", "Gen2/1000",
                 "Status", "Error"
-            };
+            ];
             writer.WriteLine(string.Join(",", headers));
 
             // Group results for baseline calculation
-            var groupedResults = summary.Results
+            Dictionary<string, List<BenchmarkResult>> groupedResults = summary.Results
                 .Where(r => r.IsSuccess)
                 .GroupBy(r => r.BenchmarkInfo.Type.FullName ?? r.BenchmarkInfo.Type.Name)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
-            foreach (var kvp in groupedResults)
+            foreach (KeyValuePair<string, List<BenchmarkResult>> kvp in groupedResults)
             {
                 var typeName = kvp.Key;
-                var typeResults = kvp.Value;
-                var baseline = typeResults.FirstOrDefault(r => r.BenchmarkInfo.IsBaseline && r.IsSuccess);
-                
-                foreach (var result in typeResults)
+                List<BenchmarkResult> typeResults = kvp.Value;
+                BenchmarkResult? baseline = typeResults.FirstOrDefault(r => r.BenchmarkInfo.IsBaseline && r.IsSuccess);
+
+                foreach (BenchmarkResult result in typeResults)
                 {
-                    var row = new List<string>
-                    {
+                    List<string> row =
+                    [
                         EscapeCsvField(typeName),
                         EscapeCsvField(result.BenchmarkInfo.Method.Name),
                         EscapeCsvField(result.ParameterSet?.DisplayName ?? "None")
-                    };
+                    ];
 
                     if (result.IsSuccess)
                     {
@@ -106,7 +102,7 @@ namespace Silvanna.Reporting
                         row.Add(FormatDouble(result.Statistics.P99));
                         row.Add(FormatDouble(result.Statistics.OpsPerSecond));
                         row.Add(result.BenchmarkInfo.IsBaseline ? "Yes" : "No");
-                        
+
                         // Ratio to baseline
                         if (baseline != null && baseline != result)
                         {
@@ -168,18 +164,18 @@ namespace Silvanna.Reporting
                 Path.GetDirectoryName(_outputPath) ?? "",
                 Path.GetFileNameWithoutExtension(_outputPath) + "_raw.csv");
 
-            using var writer = new StreamWriter(rawDataPath, false, Encoding.UTF8);
-            
+            using StreamWriter writer = new(rawDataPath, false, Encoding.UTF8);
+
             // Write header
             writer.WriteLine("Type,Method,Parameters,Iteration,ElapsedNanoseconds,Operations,NanosecondsPerOperation");
 
-            foreach (var result in summary.Results.Where(r => r.IsSuccess))
+            foreach (BenchmarkResult? result in summary.Results.Where(r => r.IsSuccess))
             {
                 var typeName = EscapeCsvField(result.BenchmarkInfo.Type.FullName ?? "");
                 var methodName = EscapeCsvField(result.BenchmarkInfo.Method.Name);
                 var parameters = EscapeCsvField(result.ParameterSet?.DisplayName ?? "None");
 
-                foreach (var measurement in result.Measurements)
+                foreach (Measurement measurement in result.Measurements)
                 {
                     writer.WriteLine($"{typeName},{methodName},{parameters},{measurement.Iteration}," +
                         $"{FormatDouble(measurement.ElapsedNanoseconds)},{measurement.Operations}," +

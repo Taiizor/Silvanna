@@ -13,7 +13,7 @@ namespace Silvanna.Core.Tests
             // Arrange
             BaselineManager manager = new();
             BenchmarkSummary summary = CreateTestSummary();
-            var baselineName = "test-baseline-" + Guid.NewGuid();
+            string baselineName = "test-baseline-" + Guid.NewGuid();
 
             // Act
             manager.SaveBaseline(baselineName, summary, "Test baseline");
@@ -31,7 +31,7 @@ namespace Silvanna.Core.Tests
         {
             // Arrange
             BaselineManager manager = new();
-            var baselineName = "test-baseline-" + Guid.NewGuid();
+            string baselineName = "test-baseline-" + Guid.NewGuid();
             BenchmarkSummary baselineSummary = CreateTestSummaryWithMean(1000);
             BenchmarkSummary currentSummary = CreateTestSummaryWithMean(1200); // 20% slower
 
@@ -55,7 +55,7 @@ namespace Silvanna.Core.Tests
         {
             // Arrange
             BaselineManager manager = new();
-            var baselineName = "test-baseline-" + Guid.NewGuid();
+            string baselineName = "test-baseline-" + Guid.NewGuid();
             BenchmarkSummary baselineSummary = CreateTestSummaryWithMean(1000);
             BenchmarkSummary currentSummary = CreateTestSummaryWithMean(500); // 50% faster
 
@@ -76,7 +76,7 @@ namespace Silvanna.Core.Tests
         {
             // Arrange
             BaselineManager manager = new();
-            var baselineName = "test-baseline-" + Guid.NewGuid();
+            string baselineName = "test-baseline-" + Guid.NewGuid();
             BenchmarkSummary summary = CreateTestSummary();
 
             // Act

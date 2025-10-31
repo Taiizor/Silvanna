@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Silvanna.Core.Engine;
-using Silvanna.Core.Baseline;
 
 namespace Silvanna.Core.Analysis
 {
@@ -20,7 +16,7 @@ namespace Silvanna.Core.Analysis
         public RegressionDetector(RegressionSettings? settings = null)
         {
             _settings = settings ?? RegressionSettings.Default;
-            _history = new List<RegressionHistory>();
+            _history = [];
         }
 
         /// <summary>
@@ -28,13 +24,13 @@ namespace Silvanna.Core.Analysis
         /// </summary>
         public RegressionAnalysis AnalyzeResults(BenchmarkSummary current, BenchmarkSummary? previous = null)
         {
-            var analysis = new RegressionAnalysis
+            RegressionAnalysis analysis = new()
             {
                 Timestamp = DateTime.UtcNow,
                 Settings = _settings,
-                Regressions = new List<RegressionInfo>(),
-                Improvements = new List<ImprovementInfo>(),
-                Warnings = new List<string>()
+                Regressions = [],
+                Improvements = [],
+                Warnings = []
             };
 
             if (previous == null && _history.Count == 0)
@@ -45,7 +41,7 @@ namespace Silvanna.Core.Analysis
                 return analysis;
             }
 
-            var baseline = previous ?? GetHistoricalBaseline();
+            BenchmarkSummary? baseline = previous ?? GetHistoricalBaseline();
             if (baseline == null)
             {
                 analysis.Warnings.Add("Could not establish baseline for comparison");
@@ -53,19 +49,26 @@ namespace Silvanna.Core.Analysis
                 return analysis;
             }
 
-            foreach (var currentResult in current.Results.Where(r => r.IsSuccess))
+            foreach (BenchmarkResult? currentResult in current.Results.Where(r => r.IsSuccess))
             {
-                var baselineResult = FindMatchingResult(baseline, currentResult);
-                if (baselineResult == null) continue;
+                BenchmarkResult? baselineResult = FindMatchingResult(baseline, currentResult);
+                if (baselineResult == null)
+                {
+                    continue;
+                }
 
-                var regressionInfo = AnalyzeSingleBenchmark(currentResult, baselineResult);
-                
+                RegressionInfo? regressionInfo = AnalyzeSingleBenchmark(currentResult, baselineResult);
+
                 if (regressionInfo != null)
                 {
                     if (regressionInfo.IsRegression)
+                    {
                         analysis.Regressions.Add(regressionInfo);
+                    }
                     else if (regressionInfo.IsImprovement)
+                    {
                         analysis.Improvements.Add(new ImprovementInfo(regressionInfo));
+                    }
                 }
             }
 
@@ -96,22 +99,26 @@ namespace Silvanna.Core.Analysis
             var percentChange = relativeChange * 100;
 
             // Statistical significance test (Welch's t-test)
-            var significance = CalculateStatisticalSignificance(
+            StatisticalSignificance significance = CalculateStatisticalSignificance(
                 baselineMean, baselineStdDev, baseline.Measurements.Count,
                 currentMean, currentStdDev, current.Measurements.Count);
 
             // Check if change is significant
             if (!significance.IsSignificant)
+            {
                 return null;
+            }
 
             // Determine if it's a regression or improvement
             var isRegression = relativeChange > _settings.RegressionThreshold;
             var isImprovement = relativeChange < -_settings.ImprovementThreshold;
 
             if (!isRegression && !isImprovement)
+            {
                 return null;
+            }
 
-            var info = new RegressionInfo
+            RegressionInfo info = new()
             {
                 BenchmarkName = current.DisplayName,
                 BaselineMean = baselineMean,
@@ -128,19 +135,25 @@ namespace Silvanna.Core.Analysis
             {
                 // Determine severity
                 if (relativeChange > _settings.CriticalRegressionThreshold)
+                {
                     info.Severity = RegressionSeverity.Critical;
+                }
                 else if (relativeChange > _settings.MajorRegressionThreshold)
+                {
                     info.Severity = RegressionSeverity.Major;
+                }
                 else
+                {
                     info.Severity = RegressionSeverity.Minor;
+                }
 
                 // Check memory regression
                 if (current.MemoryStatistics != null && baseline.MemoryStatistics != null)
                 {
-                    var memoryChange = (double)(current.MemoryStatistics.BytesAllocatedPerOperation - 
+                    var memoryChange = (double)(current.MemoryStatistics.BytesAllocatedPerOperation -
                                                baseline.MemoryStatistics.BytesAllocatedPerOperation) /
                                                Math.Max(1, baseline.MemoryStatistics.BytesAllocatedPerOperation);
-                    
+
                     if (memoryChange > _settings.MemoryRegressionThreshold)
                     {
                         info.HasMemoryRegression = true;
@@ -154,17 +167,20 @@ namespace Silvanna.Core.Analysis
 
         private void PerformTrendAnalysis(RegressionAnalysis analysis, BenchmarkSummary current)
         {
-            foreach (var result in current.Results.Where(r => r.IsSuccess))
+            foreach (BenchmarkResult? result in current.Results.Where(r => r.IsSuccess))
             {
-                var historicalData = GetHistoricalData(result.DisplayName);
-                if (historicalData.Count < 3) continue;
+                List<(DateTime, double)> historicalData = GetHistoricalData(result.DisplayName);
+                if (historicalData.Count < 3)
+                {
+                    continue;
+                }
 
                 // Add current data point
                 historicalData.Add((DateTime.UtcNow, result.Statistics.Mean));
 
                 // Perform linear regression to detect trends
-                var trend = CalculateTrend(historicalData);
-                
+                TrendInfo trend = CalculateTrend(historicalData);
+
                 if (trend.IsSignificant)
                 {
                     if (trend.Slope > 0 && trend.RSquared > 0.7)
@@ -184,10 +200,13 @@ namespace Silvanna.Core.Analysis
         private TrendInfo CalculateTrend(List<(DateTime Time, double Value)> data)
         {
             var n = data.Count;
-            if (n < 3) return new TrendInfo { IsSignificant = false };
+            if (n < 3)
+            {
+                return new TrendInfo { IsSignificant = false };
+            }
 
             // Convert times to numeric values (hours since first measurement)
-            var firstTime = data[0].Time;
+            DateTime firstTime = data[0].Time;
             var x = data.Select(d => (d.Time - firstTime).TotalHours).ToArray();
             var y = data.Select(d => d.Value).ToArray();
 
@@ -200,11 +219,11 @@ namespace Silvanna.Core.Analysis
             var ssXY = x.Zip(y, (xi, yi) => (xi - xMean) * (yi - yMean)).Sum();
 
             var slope = ssXY / ssXX;
-            var intercept = yMean - slope * xMean;
+            var intercept = yMean - (slope * xMean);
             var rSquared = Math.Pow(ssXY, 2) / (ssXX * ssYY);
 
             // Calculate slope as percentage change
-            var slopePercent = (slope / yMean) * 100;
+            var slopePercent = slope / yMean * 100;
 
             // Test for significance
             var standardError = Math.Sqrt((1 - rSquared) * ssYY / (n - 2)) / Math.Sqrt(ssXX);
@@ -228,16 +247,18 @@ namespace Silvanna.Core.Analysis
             // Welch's t-test for unequal variances
             var variance1 = Math.Pow(stdDev1, 2);
             var variance2 = Math.Pow(stdDev2, 2);
-            
-            var standardError = Math.Sqrt(variance1 / n1 + variance2 / n2);
+
+            var standardError = Math.Sqrt((variance1 / n1) + (variance2 / n2));
             if (standardError == 0)
+            {
                 return new StatisticalSignificance { IsSignificant = false };
+            }
 
             var tStatistic = Math.Abs(mean1 - mean2) / standardError;
 
             // Calculate degrees of freedom (Welch-Satterthwaite equation)
-            var df = Math.Pow(variance1 / n1 + variance2 / n2, 2) /
-                    (Math.Pow(variance1 / n1, 2) / (n1 - 1) + Math.Pow(variance2 / n2, 2) / (n2 - 1));
+            var df = Math.Pow((variance1 / n1) + (variance2 / n2), 2) /
+                    ((Math.Pow(variance1 / n1, 2) / (n1 - 1)) + (Math.Pow(variance2 / n2, 2) / (n2 - 1)));
 
             // Approximate p-value (simplified)
             var pValue = CalculateApproximatePValue(tStatistic, df);
@@ -257,9 +278,12 @@ namespace Silvanna.Core.Analysis
         {
             // Simplified p-value calculation
             // In production, use proper t-distribution CDF
-            if (df < 1) return 1.0;
-            
-            var criticalValues = new Dictionary<int, double>
+            if (df < 1)
+            {
+                return 1.0;
+            }
+
+            Dictionary<int, double> criticalValues = new()
             {
                 { 1, 12.706 }, { 5, 2.571 }, { 10, 2.228 },
                 { 20, 2.086 }, { 30, 2.042 }, { 50, 2.009 },
@@ -269,9 +293,21 @@ namespace Silvanna.Core.Analysis
             var closestDf = criticalValues.Keys.OrderBy(k => Math.Abs(k - df)).First();
             var criticalValue = criticalValues[closestDf];
 
-            if (tStatistic > criticalValue * 2) return 0.001; // p < 0.001
-            if (tStatistic > criticalValue) return 0.05;      // p < 0.05
-            if (tStatistic > criticalValue * 0.5) return 0.1; // p < 0.1
+            if (tStatistic > criticalValue * 2)
+            {
+                return 0.001; // p < 0.001
+            }
+
+            if (tStatistic > criticalValue)
+            {
+                return 0.05;      // p < 0.05
+            }
+
+            if (tStatistic > criticalValue * 0.5)
+            {
+                return 0.1; // p < 0.1
+            }
+
             return 0.5; // Not significant
         }
 
@@ -351,7 +387,7 @@ namespace Silvanna.Core.Analysis
         public int MaxHistorySize { get; set; } = 20;
 
         public static RegressionSettings Default => new();
-        
+
         public static RegressionSettings Strict => new()
         {
             RegressionThreshold = 0.05,
@@ -373,9 +409,9 @@ namespace Silvanna.Core.Analysis
     {
         public DateTime Timestamp { get; set; }
         public RegressionSettings Settings { get; set; } = null!;
-        public List<RegressionInfo> Regressions { get; set; } = new();
-        public List<ImprovementInfo> Improvements { get; set; } = new();
-        public List<string> Warnings { get; set; } = new();
+        public List<RegressionInfo> Regressions { get; set; } = [];
+        public List<ImprovementInfo> Improvements { get; set; } = [];
+        public List<string> Warnings { get; set; } = [];
         public bool HasCriticalRegressions { get; set; }
         public int TotalRegressions { get; set; }
         public int TotalImprovements { get; set; }

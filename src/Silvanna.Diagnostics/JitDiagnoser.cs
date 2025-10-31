@@ -1,11 +1,8 @@
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Reflection;
-using System.Runtime.CompilerServices;
 using Silvanna.Core.Diagnostics;
 using Silvanna.Core.Engine;
+using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace Silvanna.Diagnostics
 {
@@ -14,10 +11,10 @@ namespace Silvanna.Diagnostics
     /// </summary>
     public class JitDiagnoser : IDiagnoser
     {
-        private readonly Dictionary<string, JitInfo> _jitInfo = new();
+        private readonly Dictionary<string, JitInfo> _jitInfo = [];
         private string _currentBenchmark = "";
         private long _initialJitTime;
-        private readonly List<MethodInfo> _monitoredMethods = new();
+        private readonly List<MethodInfo> _monitoredMethods = [];
 
         public string Name => "JIT";
 
@@ -27,11 +24,11 @@ namespace Silvanna.Diagnostics
         {
             _jitInfo.Clear();
             _monitoredMethods.Clear();
-            
+
             // Get initial JIT time (if available in .NET 6+)
             try
             {
-                var process = Process.GetCurrentProcess();
+                Process process = Process.GetCurrentProcess();
 #if NET5_0_OR_GREATER
                 _initialJitTime = Environment.TickCount64;
 #else
@@ -57,7 +54,7 @@ namespace Silvanna.Diagnostics
             RuntimeHelpers.PrepareMethod(benchmarkInfo.Method.MethodHandle);
 
             // Check if method is compiled
-            var methodPtr = benchmarkInfo.Method.MethodHandle.GetFunctionPointer();
+            nint methodPtr = benchmarkInfo.Method.MethodHandle.GetFunctionPointer();
             _jitInfo[_currentBenchmark].IsCompiled = methodPtr != IntPtr.Zero;
 
             // Analyze method attributes
@@ -66,9 +63,14 @@ namespace Silvanna.Diagnostics
             // Store methods for monitoring
             _monitoredMethods.Add(benchmarkInfo.Method);
             if (benchmarkInfo.SetupMethod != null)
+            {
                 _monitoredMethods.Add(benchmarkInfo.SetupMethod);
+            }
+
             if (benchmarkInfo.CleanupMethod != null)
+            {
                 _monitoredMethods.Add(benchmarkInfo.CleanupMethod);
+            }
         }
 
         public void BeforeIteration(int iteration)
@@ -107,12 +109,12 @@ namespace Silvanna.Diagnostics
             if (_jitInfo.ContainsKey(_currentBenchmark))
             {
                 var info = _jitInfo[_currentBenchmark];
-                
+
                 // Calculate JIT overhead
                 if (info.SubsequentIterationTimes.Count > 0)
                 {
-                    var avgSubsequent = info.SubsequentIterationTimes.Average(t => t.TotalMilliseconds);
-                    var firstIteration = info.FirstIterationTime.TotalMilliseconds;
+                    double avgSubsequent = info.SubsequentIterationTimes.Average(t => t.TotalMilliseconds);
+                    double firstIteration = info.FirstIterationTime.TotalMilliseconds;
                     info.JitOverhead = Math.Max(0, firstIteration - avgSubsequent);
 
                     if (info.JitOverhead > 0.1) // More than 0.1ms overhead
@@ -136,17 +138,17 @@ namespace Silvanna.Diagnostics
 
         public DiagnosticResult GetResults()
         {
-            var result = new DiagnosticResult
+            DiagnosticResult result = new()
             {
                 DiagnoserName = Name
             };
 
             foreach (var kvp in _jitInfo)
             {
-                var benchmark = kvp.Key;
+                string benchmark = kvp.Key;
                 var info = kvp.Value;
-                var prefix = $"{benchmark}.";
-                
+                string prefix = $"{benchmark}.";
+
                 result.Metrics[$"{prefix}IsCompiled"] = info.IsCompiled;
                 result.Metrics[$"{prefix}IsInlinable"] = info.IsInlinable;
                 result.Metrics[$"{prefix}HasAggressiveInlining"] = info.HasAggressiveInlining;
@@ -154,7 +156,7 @@ namespace Silvanna.Diagnostics
                 result.Metrics[$"{prefix}HasAggressiveOptimization"] = info.HasAggressiveOptimization;
                 result.Metrics[$"{prefix}JitOverheadMs"] = info.JitOverhead;
                 result.Metrics[$"{prefix}FirstIterationMs"] = info.FirstIterationTime.TotalMilliseconds;
-                
+
                 if (info.SubsequentIterationTimes.Count > 0)
                 {
                     result.Metrics[$"{prefix}AvgSubsequentMs"] = info.SubsequentIterationTimes.Average(t => t.TotalMilliseconds);
@@ -229,7 +231,7 @@ namespace Silvanna.Diagnostics
             var methodBody = method.GetMethodBody();
             if (methodBody != null)
             {
-                var ilSize = methodBody.GetILAsByteArray()?.Length ?? 0;
+                int ilSize = methodBody.GetILAsByteArray()?.Length ?? 0;
                 if (ilSize > 32)
                 {
                     reason = $"Method too large ({ilSize} bytes of IL)";
@@ -282,7 +284,7 @@ namespace Silvanna.Diagnostics
             public long StartJitTime { get; set; }
             public long EndJitTime { get; set; }
             public TimeSpan FirstIterationTime { get; set; }
-            public List<TimeSpan> SubsequentIterationTimes { get; } = new();
+            public List<TimeSpan> SubsequentIterationTimes { get; } = [];
             public double JitOverhead { get; set; }
         }
     }

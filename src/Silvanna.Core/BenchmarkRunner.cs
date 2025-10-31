@@ -1,18 +1,13 @@
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Reflection;
-using System.Threading;
-using System.Threading.Tasks;
 using Silvanna.Attributes;
-using Silvanna.Core.Engine;
-using Silvanna.Core.Configuration;
-using Silvanna.Core.Reporting;
 using Silvanna.Core.Analysis;
-using Silvanna.Core.Diagnostics;
 using Silvanna.Core.Baseline;
+using Silvanna.Core.Configuration;
+using Silvanna.Core.Diagnostics;
+using Silvanna.Core.Engine;
 using Silvanna.Core.Engine.ProcessIsolation;
+using Silvanna.Core.Reporting;
+using System.Diagnostics;
+using System.Reflection;
 
 namespace Silvanna
 {
@@ -41,11 +36,11 @@ namespace Silvanna
         public BenchmarkRunner(BenchmarkConfig config)
         {
             _config = config ?? throw new ArgumentNullException(nameof(config));
-            _reporters = new List<IReporter> { new ConsoleReporter() };
-            _diagnosers = new List<IDiagnoser>();
+            _reporters = [new ConsoleReporter()];
+            _diagnosers = [];
             _baselineManager = new BaselineManager();
             _regressionDetector = new RegressionDetector();
-            
+
             if (_config.ProcessIsolation)
             {
                 _isolatedExecutor = new IsolatedBenchmarkExecutor(_config);
@@ -118,7 +113,7 @@ namespace Silvanna
         /// <returns>A summary of benchmark results.</returns>
         public BenchmarkSummary RunBenchmarks(Type type)
         {
-            var benchmarks = DiscoverBenchmarks(type);
+            List<BenchmarkInfo> benchmarks = DiscoverBenchmarks(type);
             return ExecuteBenchmarks(benchmarks);
         }
 
@@ -129,11 +124,11 @@ namespace Silvanna
         /// <returns>A summary of benchmark results.</returns>
         public BenchmarkSummary RunBenchmarks(Assembly assembly)
         {
-            var types = assembly.GetTypes()
+            IEnumerable<Type> types = assembly.GetTypes()
                 .Where(t => t.GetCustomAttribute<SimpleBenchmarkAttribute>() != null);
 
-            var allBenchmarks = new List<BenchmarkInfo>();
-            foreach (var type in types)
+            List<BenchmarkInfo> allBenchmarks = [];
+            foreach (Type? type in types)
             {
                 allBenchmarks.AddRange(DiscoverBenchmarks(type));
             }
@@ -143,37 +138,39 @@ namespace Silvanna
 
         private List<BenchmarkInfo> DiscoverBenchmarks(Type type)
         {
-            var benchmarks = new List<BenchmarkInfo>();
+            List<BenchmarkInfo> benchmarks = [];
 
             // Check if type has SimpleBenchmark attribute
-            var classAttribute = type.GetCustomAttribute<SimpleBenchmarkAttribute>();
+            SimpleBenchmarkAttribute classAttribute = type.GetCustomAttribute<SimpleBenchmarkAttribute>();
             if (classAttribute?.Skip == true)
+            {
                 return benchmarks;
+            }
 
             // Find all benchmark methods
-            var methods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+            IEnumerable<MethodInfo> methods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
                 .Where(m => m.GetCustomAttribute<BenchmarkAttribute>() != null);
 
             // Find setup and cleanup methods
-            var setupMethod = type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+            MethodInfo setupMethod = type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
                 .FirstOrDefault(m => m.GetCustomAttribute<GlobalSetupAttribute>() != null);
 
-            var cleanupMethod = type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+            MethodInfo cleanupMethod = type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
                 .FirstOrDefault(m => m.GetCustomAttribute<GlobalCleanupAttribute>() != null);
 
             // Find parameters
-            var paramProperties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            List<PropertyInfo> paramProperties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
                 .Where(p => p.GetCustomAttribute<ParamsAttribute>() != null)
                 .ToList();
 
-            var paramFields = type.GetFields(BindingFlags.Public | BindingFlags.Instance)
+            List<FieldInfo> paramFields = type.GetFields(BindingFlags.Public | BindingFlags.Instance)
                 .Where(f => f.GetCustomAttribute<ParamsAttribute>() != null)
                 .ToList();
 
-            foreach (var method in methods)
+            foreach (MethodInfo? method in methods)
             {
-                var attribute = method.GetCustomAttribute<BenchmarkAttribute>()!;
-                var benchmarkInfo = new BenchmarkInfo(type, method, attribute)
+                BenchmarkAttribute attribute = method.GetCustomAttribute<BenchmarkAttribute>()!;
+                BenchmarkInfo benchmarkInfo = new(type, method, attribute)
                 {
                     SetupMethod = setupMethod,
                     CleanupMethod = cleanupMethod
@@ -197,27 +194,27 @@ namespace Silvanna
 
         private List<ParameterSet> GenerateParameterSets(List<PropertyInfo> properties, List<FieldInfo> fields)
         {
-            var parameterSets = new List<ParameterSet>();
-            var allParams = new List<(string Name, object[] Values)>();
+            List<ParameterSet> parameterSets = [];
+            List<(string Name, object[] Values)> allParams = [];
 
-            foreach (var prop in properties)
+            foreach (PropertyInfo prop in properties)
             {
-                var paramsAttr = prop.GetCustomAttribute<ParamsAttribute>()!;
+                ParamsAttribute paramsAttr = prop.GetCustomAttribute<ParamsAttribute>()!;
                 allParams.Add((prop.Name, paramsAttr.Values));
             }
 
-            foreach (var field in fields)
+            foreach (FieldInfo field in fields)
             {
-                var paramsAttr = field.GetCustomAttribute<ParamsAttribute>()!;
+                ParamsAttribute paramsAttr = field.GetCustomAttribute<ParamsAttribute>()!;
                 allParams.Add((field.Name, paramsAttr.Values));
             }
 
             // Generate all combinations
-            var combinations = CartesianProduct(allParams);
-            foreach (var combination in combinations)
+            IEnumerable<List<(string Name, object Value)>> combinations = CartesianProduct(allParams);
+            foreach (List<(string Name, object Value)> combination in combinations)
             {
-                var paramSet = new ParameterSet();
-                foreach (var (name, value) in combination)
+                ParameterSet paramSet = new();
+                foreach ((string? name, object? value) in combination)
                 {
                     paramSet.Values[name] = value;
                 }
@@ -235,15 +232,14 @@ namespace Silvanna
                 yield break;
             }
 
-            var first = parameters.First();
-            var rest = parameters.Skip(1).ToList();
+            (string Name, object[] Values) first = parameters.First();
+            List<(string Name, object[] Values)> rest = parameters.Skip(1).ToList();
 
             foreach (var value in first.Values)
             {
-                foreach (var combination in CartesianProduct(rest))
+                foreach (List<(string Name, object Value)> combination in CartesianProduct(rest))
                 {
-                    var result = new List<(string Name, object Value)> { (first.Name, value) };
-                    result.AddRange(combination);
+                    List<(string Name, object Value)> result = [(first.Name, value), .. combination];
                     yield return result;
                 }
             }
@@ -251,23 +247,23 @@ namespace Silvanna
 
         private BenchmarkSummary ExecuteBenchmarks(List<BenchmarkInfo> benchmarks)
         {
-            var summary = new BenchmarkSummary();
-            
+            BenchmarkSummary summary = new();
+
             // Report start
-            foreach (var reporter in _reporters)
+            foreach (IReporter reporter in _reporters)
             {
                 reporter.ReportStart(benchmarks);
             }
 
-            foreach (var benchmark in benchmarks)
+            foreach (BenchmarkInfo benchmark in benchmarks)
             {
-                foreach (var parameterSet in benchmark.ParameterSets)
+                foreach (ParameterSet parameterSet in benchmark.ParameterSets)
                 {
-                    var result = ExecuteSingleBenchmark(benchmark, parameterSet);
+                    BenchmarkResult result = ExecuteSingleBenchmark(benchmark, parameterSet);
                     summary.Results.Add(result);
 
                     // Report progress
-                    foreach (var reporter in _reporters)
+                    foreach (IReporter reporter in _reporters)
                     {
                         reporter.ReportResult(result);
                     }
@@ -275,20 +271,20 @@ namespace Silvanna
             }
 
             // Calculate statistics and detect outliers
-            foreach (var result in summary.Results)
+            foreach (BenchmarkResult result in summary.Results)
             {
                 if (result.IsSuccess && _config.DetectOutliers && result.Measurements.Count >= 5)
                 {
                     // Detect and remove outliers
-                    var outlierAnalysis = OutlierDetector.DetectOutliersMultiMethod(result.Measurements);
-                    
+                    CombinedOutlierAnalysis outlierAnalysis = OutlierDetector.DetectOutliersMultiMethod(result.Measurements);
+
                     if (outlierAnalysis.OutlierPercentage > 0)
                     {
                         Console.WriteLine($"  Detected {outlierAnalysis.ConsensusOutliers.Count} outliers ({outlierAnalysis.OutlierPercentage:F1}%) in {result.DisplayName}");
                         result.Measurements = outlierAnalysis.CleanMeasurements;
                     }
                 }
-                
+
                 result.Statistics = Statistics.Calculate(result.Measurements);
             }
 
@@ -296,19 +292,19 @@ namespace Silvanna
             if (_config.DetectRegressions)
             {
                 Console.WriteLine("\n📊 Performing regression analysis...");
-                var regressionAnalysis = _regressionDetector.AnalyzeResults(summary);
-                
+                RegressionAnalysis regressionAnalysis = _regressionDetector.AnalyzeResults(summary);
+
                 if (regressionAnalysis.HasCriticalRegressions)
                 {
                     Console.ForegroundColor = ConsoleColor.Red;
                     Console.WriteLine($"❌ CRITICAL: {regressionAnalysis.TotalRegressions} performance regressions detected!");
-                    foreach (var regression in regressionAnalysis.Regressions)
+                    foreach (RegressionInfo regression in regressionAnalysis.Regressions)
                     {
                         Console.WriteLine($"  - {regression.BenchmarkName}: {regression.PercentChange:+0.0}% slower (Severity: {regression.Severity})");
                     }
                     Console.ResetColor();
                 }
-                
+
                 if (regressionAnalysis.TotalImprovements > 0)
                 {
                     Console.ForegroundColor = ConsoleColor.Green;
@@ -323,10 +319,10 @@ namespace Silvanna
                 Console.WriteLine($"\n📈 Comparing with baseline '{_config.BaselineName}'...");
                 try
                 {
-                    var comparison = _baselineManager.CompareWithBaseline(_config.BaselineName!, summary);
+                    BaselineComparison comparison = _baselineManager.CompareWithBaseline(_config.BaselineName!, summary);
                     Console.WriteLine($"  Average speedup: {comparison.AverageSpeedup:F2}x");
                     Console.WriteLine($"  Improvements: {comparison.TotalImprovements}, Regressions: {comparison.TotalRegressions}");
-                    
+
                     // Export comparison report
                     var reportPath = "baseline_comparison.html";
                     _baselineManager.ExportComparisonReport(comparison, reportPath);
@@ -345,7 +341,7 @@ namespace Silvanna
             }
 
             // Report summary
-            foreach (var reporter in _reporters)
+            foreach (IReporter reporter in _reporters)
             {
                 reporter.ReportSummary(summary);
             }
@@ -357,8 +353,8 @@ namespace Silvanna
             {
                 try
                 {
-                    var cloudConfigType = _config.CloudConfig.GetType();
-                    var autoUploadProp = cloudConfigType.GetProperty("AutoUpload");
+                    Type cloudConfigType = _config.CloudConfig.GetType();
+                    PropertyInfo autoUploadProp = cloudConfigType.GetProperty("AutoUpload");
                     if (autoUploadProp != null)
                     {
                         var value = autoUploadProp.GetValue(_config.CloudConfig);
@@ -379,7 +375,7 @@ namespace Silvanna
 
         private BenchmarkResult ExecuteSingleBenchmark(BenchmarkInfo benchmarkInfo, ParameterSet parameterSet)
         {
-            var result = new BenchmarkResult
+            BenchmarkResult result = new()
             {
                 BenchmarkInfo = benchmarkInfo,
                 ParameterSet = parameterSet.Values.Count > 0 ? parameterSet : null
@@ -408,7 +404,7 @@ namespace Silvanna
                     // Actual measurements
                     for (int i = 0; i < _config.IterationCount; i++)
                     {
-                        var measurement = MeasureSingleIteration(benchmarkInfo, instance, i);
+                        Measurement measurement = MeasureSingleIteration(benchmarkInfo, instance, i);
                         result.Measurements.Add(measurement);
                     }
 
@@ -438,14 +434,13 @@ namespace Silvanna
             ForceGarbageCollection();
             Thread.Sleep(1); // Let other threads finish
 
-            var stopwatch = Stopwatch.StartNew();
-            
-            var task = benchmarkInfo.Invoke(instance) as Task;
-            if (task != null)
+            Stopwatch stopwatch = Stopwatch.StartNew();
+
+            if (benchmarkInfo.Invoke(instance) is Task task)
             {
                 task.GetAwaiter().GetResult();
             }
-            
+
             stopwatch.Stop();
 
             return new Measurement
@@ -464,11 +459,11 @@ namespace Silvanna
         private MemoryStatistics MeasureMemory(BenchmarkInfo benchmarkInfo, object instance)
         {
             ForceGarbageCollection();
-            
+
             var gen0Before = GC.CollectionCount(0);
             var gen1Before = GC.CollectionCount(1);
             var gen2Before = GC.CollectionCount(2);
-            
+
 #if NET5_0_OR_GREATER
             var allocatedBefore = GC.GetTotalAllocatedBytes(true);
 #else
@@ -478,12 +473,12 @@ namespace Silvanna
             const int operations = 100;
             for (int i = 0; i < operations; i++)
             {
-                var task = benchmarkInfo.Invoke(instance) as Task;
+                Task? task = benchmarkInfo.Invoke(instance) as Task;
                 task?.GetAwaiter().GetResult();
             }
 
             ForceGarbageCollection();
-            
+
 #if NET5_0_OR_GREATER
             var allocatedAfter = GC.GetTotalAllocatedBytes(true);
 #else
@@ -518,7 +513,7 @@ namespace Silvanna
         /// <summary>
         /// Gets the list of all benchmark results.
         /// </summary>
-        public List<BenchmarkResult> Results { get; } = new();
+        public List<BenchmarkResult> Results { get; } = [];
 
         /// <summary>
         /// Gets the total runtime.

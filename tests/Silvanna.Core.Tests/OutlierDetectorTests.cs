@@ -117,7 +117,7 @@ namespace Silvanna.Core.Tests
         {
             // Arrange
             List<Measurement> measurements = [];
-            var values = new[] { 10, 20, 30, 40, 50, 60, 70, 80, 90 };
+            int[] values = new[] { 10, 20, 30, 40, 50, 60, 70, 80, 90 };
             for (int i = 0; i < values.Length; i++)
             {
                 measurements.Add(CreateMeasurement(i, values[i]));
@@ -174,7 +174,7 @@ namespace Silvanna.Core.Tests
             // Normal distribution around 100
             for (int i = 0; i < 20; i++)
             {
-                var value = 100 + (i % 5) - 2; // Small variance
+                int value = 100 + (i % 5) - 2; // Small variance
                 measurements.Add(CreateMeasurement(i, value));
             }
 

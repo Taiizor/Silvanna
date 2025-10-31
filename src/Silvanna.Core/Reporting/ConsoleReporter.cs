@@ -1,8 +1,5 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using Silvanna.Core.Engine;
+using System.Text;
 
 namespace Silvanna.Core.Reporting
 {
@@ -38,8 +35,8 @@ namespace Silvanna.Core.Reporting
         public void ReportResult(BenchmarkResult result)
         {
             _completedCount++;
-            var progress = (double)_completedCount / _totalCount * 100;
-            
+            double progress = (double)_completedCount / _totalCount * 100;
+
             if (result.IsSuccess)
             {
                 Console.Write($"\r[{progress:00.0}%] Running: {result.DisplayName,-50}");
@@ -60,21 +57,21 @@ namespace Silvanna.Core.Reporting
         {
             Console.WriteLine();
             Console.WriteLine();
-            
-            var endTime = DateTime.Now;
-            var duration = endTime - _startTime;
-            
+
+            DateTime endTime = DateTime.Now;
+            TimeSpan duration = endTime - _startTime;
+
             Console.WriteLine("// ***** Benchmark Results *****");
             Console.WriteLine($"// ** End Time: {endTime:yyyy-MM-dd HH:mm:ss}");
             Console.WriteLine($"// ** Duration: {duration.TotalSeconds:F2} seconds");
             Console.WriteLine();
 
             // Group results by type
-            var groupedResults = summary.Results
+            IEnumerable<IGrouping<Type, BenchmarkResult>> groupedResults = summary.Results
                 .Where(r => r.IsSuccess)
                 .GroupBy(r => r.BenchmarkInfo.Type);
 
-            foreach (var group in groupedResults)
+            foreach (IGrouping<Type, BenchmarkResult>? group in groupedResults)
             {
                 Console.WriteLine($"// ** {group.Key.Name} **");
                 Console.WriteLine();
@@ -97,7 +94,7 @@ namespace Silvanna.Core.Reporting
             {
                 Console.ForegroundColor = ConsoleColor.Red;
                 Console.WriteLine("// ***** Errors *****");
-                foreach (var error in errors)
+                foreach (BenchmarkResult? error in errors)
                 {
                     Console.WriteLine($"// {error.DisplayName}: {error.Error?.Message}");
                 }
@@ -108,13 +105,16 @@ namespace Silvanna.Core.Reporting
 
         private void PrintResultTable(List<BenchmarkResult> results)
         {
-            if (!results.Any()) return;
+            if (!results.Any())
+            {
+                return;
+            }
 
             // Prepare data
             var rows = new List<TableRow>();
-            var baseline = results.FirstOrDefault(r => r.BenchmarkInfo.IsBaseline);
+            BenchmarkResult? baseline = results.FirstOrDefault(r => r.BenchmarkInfo.IsBaseline);
 
-            foreach (var result in results)
+            foreach (BenchmarkResult result in results)
             {
                 var row = new TableRow
                 {
@@ -143,8 +143,8 @@ namespace Silvanna.Core.Reporting
             }
 
             // Calculate column widths
-            var methodWidth = Math.Max(8, rows.Max(r => r.Method.Length) + 2);
-            var hasMemory = results.Any(r => r.MemoryStatistics != null);
+            int methodWidth = Math.Max(8, rows.Max(r => r.Method.Length) + 2);
+            bool hasMemory = results.Any(r => r.MemoryStatistics != null);
 
             // Print header
             var header = new StringBuilder();
@@ -154,7 +154,7 @@ namespace Silvanna.Core.Reporting
             header.Append($"| {"StdDev",12} ");
             header.Append($"| {"Median",12} ");
             header.Append($"| {"Ratio",6} ");
-            
+
             if (hasMemory)
             {
                 header.Append($"| {"Allocated",10} ");
@@ -162,7 +162,7 @@ namespace Silvanna.Core.Reporting
                 header.Append($"| {"Gen1",6} ");
                 header.Append($"| {"Gen2",6} ");
             }
-            
+
             header.Append("|");
             Console.WriteLine(header);
 
@@ -174,7 +174,7 @@ namespace Silvanna.Core.Reporting
             separator.Append($"|{new string('-', 14)}");
             separator.Append($"|{new string('-', 14)}");
             separator.Append($"|{new string('-', 8)}");
-            
+
             if (hasMemory)
             {
                 separator.Append($"|{new string('-', 12)}");
@@ -182,12 +182,12 @@ namespace Silvanna.Core.Reporting
                 separator.Append($"|{new string('-', 8)}");
                 separator.Append($"|{new string('-', 8)}");
             }
-            
+
             separator.Append("|");
             Console.WriteLine(separator);
 
             // Print rows
-            foreach (var row in rows)
+            foreach (TableRow row in rows)
             {
                 var line = new StringBuilder();
                 line.Append($"| {row.Method.PadRight(methodWidth)}");
@@ -196,7 +196,7 @@ namespace Silvanna.Core.Reporting
                 line.Append($"| {row.StdDev,12} ");
                 line.Append($"| {row.Median,12} ");
                 line.Append($"| {row.Ratio,6} ");
-                
+
                 if (hasMemory)
                 {
                     line.Append($"| {row.Allocated,10} ");
@@ -204,7 +204,7 @@ namespace Silvanna.Core.Reporting
                     line.Append($"| {row.Gen1,6} ");
                     line.Append($"| {row.Gen2,6} ");
                 }
-                
+
                 line.Append("|");
                 Console.WriteLine(line);
             }
@@ -213,27 +213,45 @@ namespace Silvanna.Core.Reporting
         private string FormatTime(double nanoseconds)
         {
             if (nanoseconds < 1_000)
+            {
                 return $"{nanoseconds:F1} ns";
+            }
             else if (nanoseconds < 1_000_000)
+            {
                 return $"{nanoseconds / 1_000:F3} μs";
+            }
             else if (nanoseconds < 1_000_000_000)
+            {
                 return $"{nanoseconds / 1_000_000:F3} ms";
+            }
             else
+            {
                 return $"{nanoseconds / 1_000_000_000:F3} s";
+            }
         }
 
         private string FormatBytes(long bytes)
         {
             if (bytes == 0)
+            {
                 return "0 B";
+            }
             else if (bytes < 1024)
+            {
                 return $"{bytes} B";
+            }
             else if (bytes < 1024 * 1024)
+            {
                 return $"{bytes / 1024.0:F1} KB";
+            }
             else if (bytes < 1024 * 1024 * 1024)
+            {
                 return $"{bytes / (1024.0 * 1024.0):F1} MB";
+            }
             else
+            {
                 return $"{bytes / (1024.0 * 1024.0 * 1024.0):F1} GB";
+            }
         }
 
         private class TableRow

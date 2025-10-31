@@ -1,16 +1,7 @@
-using System;
-using System.Collections.Generic;
+using Silvanna.Core.Configuration;
 using System.Diagnostics;
-using System.IO;
-using System.Linq;
-using System.Reflection;
-using System.Runtime.Serialization;
-using System.Runtime.Serialization.Json;
 using System.Text;
 using System.Text.Json;
-using System.Threading.Tasks;
-using Silvanna.Attributes;
-using Silvanna.Core.Configuration;
 
 namespace Silvanna.Core.Engine.ProcessIsolation
 {
@@ -36,7 +27,7 @@ namespace Silvanna.Core.Engine.ProcessIsolation
         /// </summary>
         public async Task<IsolatedExecutionResult> ExecuteAsync(BenchmarkInfo benchmark, ParameterSet? parameterSet = null)
         {
-            var request = new IsolatedExecutionRequest
+            IsolatedExecutionRequest request = new()
             {
                 AssemblyPath = benchmark.Type.Assembly.Location,
                 TypeName = benchmark.Type.FullName ?? benchmark.Type.Name,
@@ -44,7 +35,7 @@ namespace Silvanna.Core.Engine.ProcessIsolation
                 WarmupCount = _config.WarmupCount,
                 IterationCount = _config.IterationCount,
                 CollectMemoryStats = _config.CollectMemoryStats,
-                Parameters = parameterSet?.Values ?? new Dictionary<string, object?>()
+                Parameters = parameterSet?.Values ?? []
             };
 
             // Serialize setup/cleanup methods if present
@@ -58,8 +49,8 @@ namespace Silvanna.Core.Engine.ProcessIsolation
             }
 
             // Create temporary files for communication
-            var requestPath = Path.GetTempFileName();
-            var responsePath = Path.GetTempFileName();
+            string requestPath = Path.GetTempFileName();
+            string responsePath = Path.GetTempFileName();
 
             try
             {
@@ -67,7 +58,7 @@ namespace Silvanna.Core.Engine.ProcessIsolation
                 await WriteRequestAsync(requestPath, request);
 
                 // Start isolated process
-                var processInfo = new ProcessStartInfo
+                ProcessStartInfo processInfo = new()
                 {
                     FileName = "dotnet",
                     Arguments = $"\"{_runnerExecutablePath}\" \"{requestPath}\" \"{responsePath}\"",
@@ -78,11 +69,11 @@ namespace Silvanna.Core.Engine.ProcessIsolation
                     WorkingDirectory = Path.GetDirectoryName(benchmark.Type.Assembly.Location)
                 };
 
-                using var process = new Process { StartInfo = processInfo };
-                
-                var outputBuilder = new StringBuilder();
-                var errorBuilder = new StringBuilder();
-                
+                using Process process = new() { StartInfo = processInfo };
+
+                StringBuilder outputBuilder = new();
+                StringBuilder errorBuilder = new();
+
                 process.OutputDataReceived += (sender, e) =>
                 {
                     if (!string.IsNullOrEmpty(e.Data))
@@ -91,7 +82,7 @@ namespace Silvanna.Core.Engine.ProcessIsolation
                         Console.WriteLine($"  [Isolated] {e.Data}");
                     }
                 };
-                
+
                 process.ErrorDataReceived += (sender, e) =>
                 {
                     if (!string.IsNullOrEmpty(e.Data))
@@ -106,8 +97,8 @@ namespace Silvanna.Core.Engine.ProcessIsolation
                 process.BeginErrorReadLine();
 
                 // Wait for process with timeout
-                var timeout = TimeSpan.FromSeconds(Math.Max(60, _config.IterationCount * 10));
-                var completed = await Task.Run(() => process.WaitForExit((int)timeout.TotalMilliseconds));
+                TimeSpan timeout = TimeSpan.FromSeconds(Math.Max(60, _config.IterationCount * 10));
+                bool completed = await Task.Run(() => process.WaitForExit((int)timeout.TotalMilliseconds));
 
                 if (!completed)
                 {
@@ -139,7 +130,7 @@ namespace Silvanna.Core.Engine.ProcessIsolation
         private string GetOrCreateRunnerExecutable()
         {
             // For now, return the path to a runner assembly that we'll create
-            var runnerPath = Path.Combine(
+            string runnerPath = Path.Combine(
                 Path.GetDirectoryName(typeof(IsolatedBenchmarkExecutor).Assembly.Location) ?? "",
                 "Silvanna.IsolatedRunner.dll");
 
@@ -155,7 +146,7 @@ namespace Silvanna.Core.Engine.ProcessIsolation
 
         private async Task WriteRequestAsync(string path, IsolatedExecutionRequest request)
         {
-            var json = JsonSerializer.Serialize(request, new JsonSerializerOptions { WriteIndented = true });
+            string json = JsonSerializer.Serialize(request, new JsonSerializerOptions { WriteIndented = true });
 #if NET5_0_OR_GREATER
             await File.WriteAllTextAsync(path, json);
 #else
@@ -168,9 +159,9 @@ namespace Silvanna.Core.Engine.ProcessIsolation
 #if NET5_0_OR_GREATER
             var json = await File.ReadAllTextAsync(path);
 #else
-            var json = await Task.Run(() => File.ReadAllText(path));
+            string json = await Task.Run(() => File.ReadAllText(path));
 #endif
-            return JsonSerializer.Deserialize<IsolatedExecutionResult>(json) 
+            return JsonSerializer.Deserialize<IsolatedExecutionResult>(json)
                 ?? throw new InvalidOperationException("Failed to deserialize response");
         }
 
@@ -179,7 +170,9 @@ namespace Silvanna.Core.Engine.ProcessIsolation
             try
             {
                 if (File.Exists(path))
+                {
                     File.Delete(path);
+                }
             }
             catch
             {
@@ -201,7 +194,7 @@ namespace Silvanna.Core.Engine.ProcessIsolation
         public int WarmupCount { get; set; }
         public int IterationCount { get; set; }
         public bool CollectMemoryStats { get; set; }
-        public Dictionary<string, object?> Parameters { get; set; } = new();
+        public Dictionary<string, object?> Parameters { get; set; } = [];
     }
 
     /// <summary>
@@ -211,7 +204,7 @@ namespace Silvanna.Core.Engine.ProcessIsolation
     {
         public bool Success { get; set; }
         public string? ErrorMessage { get; set; }
-        public List<IsolatedMeasurement> Measurements { get; set; } = new();
+        public List<IsolatedMeasurement> Measurements { get; set; } = [];
         public IsolatedMemoryStatistics? MemoryStatistics { get; set; }
         public long ProcessMemoryPeak { get; set; }
         public long ProcessWorkingSet { get; set; }

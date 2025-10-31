@@ -1,9 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Threading;
 using Silvanna.Core.Diagnostics;
 using Silvanna.Core.Engine;
+using System.Diagnostics;
 
 namespace Silvanna.Diagnostics
 {
@@ -12,7 +9,7 @@ namespace Silvanna.Diagnostics
     /// </summary>
     public class ThreadingDiagnoser : IDiagnoser
     {
-        private readonly Dictionary<string, List<ThreadSnapshot>> _snapshots = new();
+        private readonly Dictionary<string, List<ThreadSnapshot>> _snapshots = [];
         private string _currentBenchmark = "";
         private Process _currentProcess = null!;
 
@@ -29,7 +26,7 @@ namespace Silvanna.Diagnostics
         public void BeforeBenchmark(BenchmarkInfo benchmarkInfo)
         {
             _currentBenchmark = benchmarkInfo.Name;
-            _snapshots[_currentBenchmark] = new List<ThreadSnapshot>();
+            _snapshots[_currentBenchmark] = [];
         }
 
         public void BeforeIteration(int iteration)
@@ -44,8 +41,8 @@ namespace Silvanna.Diagnostics
         public void AfterIteration(int iteration, TimeSpan elapsed)
         {
             _currentProcess.Refresh();
-            
-            var snapshot = new ThreadSnapshot
+
+            ThreadSnapshot snapshot = new()
             {
                 Iteration = iteration,
                 Elapsed = elapsed,
@@ -80,7 +77,7 @@ namespace Silvanna.Diagnostics
             // Calculate average metrics for the benchmark
             if (_snapshots.ContainsKey(_currentBenchmark) && _snapshots[_currentBenchmark].Count > 0)
             {
-                var snapshots = _snapshots[_currentBenchmark];
+                List<ThreadSnapshot> snapshots = _snapshots[_currentBenchmark];
                 var avgThreadCount = snapshots.Average(s => s.ThreadCount);
                 var maxThreadCount = snapshots.Max(s => s.ThreadCount);
                 var minThreadCount = snapshots.Min(s => s.ThreadCount);
@@ -96,19 +93,22 @@ namespace Silvanna.Diagnostics
 
         public DiagnosticResult GetResults()
         {
-            var result = new DiagnosticResult
+            DiagnosticResult result = new()
             {
                 DiagnoserName = Name
             };
 
-            foreach (var kvp in _snapshots)
+            foreach (KeyValuePair<string, List<ThreadSnapshot>> kvp in _snapshots)
             {
                 var benchmark = kvp.Key;
-                var snapshots = kvp.Value;
-                if (snapshots.Count == 0) continue;
+                List<ThreadSnapshot> snapshots = kvp.Value;
+                if (snapshots.Count == 0)
+                {
+                    continue;
+                }
 
                 var prefix = $"{benchmark}.";
-                
+
                 // Calculate aggregated metrics
                 result.Metrics[$"{prefix}AvgThreadCount"] = snapshots.Average(s => s.ThreadCount);
                 result.Metrics[$"{prefix}MaxThreadCount"] = snapshots.Max(s => s.ThreadCount);
@@ -118,7 +118,7 @@ namespace Silvanna.Diagnostics
                 result.Metrics[$"{prefix}AvgPrivateMemory"] = snapshots.Average(s => s.PrivateMemory);
 
                 // Add detailed data points
-                foreach (var snapshot in snapshots)
+                foreach (ThreadSnapshot snapshot in snapshots)
                 {
                     result.DataPoints.Add(new DataPoint
                     {

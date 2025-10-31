@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace Silvanna.Core.Engine
 {
     /// <summary>
@@ -21,7 +18,7 @@ namespace Silvanna.Core.Engine
         /// <summary>
         /// Gets or sets the measurements collected during execution.
         /// </summary>
-        public List<Measurement> Measurements { get; set; } = new();
+        public List<Measurement> Measurements { get; set; } = [];
 
         /// <summary>
         /// Gets or sets the statistics calculated from measurements.
@@ -50,7 +47,7 @@ namespace Silvanna.Core.Engine
         {
             get
             {
-                var name = BenchmarkInfo.Name;
+                string name = BenchmarkInfo.Name;
                 if (ParameterSet != null && ParameterSet.Values.Count > 0)
                 {
                     name += $"({ParameterSet.DisplayName})";
@@ -142,10 +139,12 @@ namespace Silvanna.Core.Engine
         public static Statistics Calculate(List<Measurement> measurements)
         {
             if (measurements.Count == 0)
+            {
                 return new Statistics();
+            }
 
-            var values = measurements.Select(m => m.NanosecondsPerOperation).OrderBy(v => v).ToList();
-            var stats = new Statistics
+            List<double> values = measurements.Select(m => m.NanosecondsPerOperation).OrderBy(v => v).ToList();
+            Statistics stats = new()
             {
                 Min = values.Min(),
                 Max = values.Max(),

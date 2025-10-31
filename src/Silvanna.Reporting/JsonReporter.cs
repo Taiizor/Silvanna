@@ -1,11 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Silvanna.Core.Engine;
 using Silvanna.Core.Reporting;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Silvanna.Reporting
 {
@@ -16,7 +12,7 @@ namespace Silvanna.Reporting
     {
         private readonly string _outputPath;
         private readonly JsonSerializerOptions _jsonOptions;
-        private readonly List<BenchmarkResult> _results = new();
+        private readonly List<BenchmarkResult> _results = [];
         private DateTime _startTime;
         private DateTime _endTime;
 
@@ -53,9 +49,9 @@ namespace Silvanna.Reporting
         public void ReportSummary(BenchmarkSummary summary)
         {
             _endTime = DateTime.UtcNow;
-            var report = GenerateJsonReport(summary);
-            var json = JsonSerializer.Serialize(report, _jsonOptions);
-            
+            BenchmarkJsonReport report = GenerateJsonReport(summary);
+            string json = JsonSerializer.Serialize(report, _jsonOptions);
+
             File.WriteAllText(_outputPath, json);
             Console.WriteLine($"JSON report saved to: {Path.GetFullPath(_outputPath)}");
         }
@@ -83,16 +79,16 @@ namespace Silvanna.Reporting
                     FailedBenchmarks = _results.Count(r => !r.IsSuccess),
                     TotalDuration = (_endTime - _startTime).TotalSeconds
                 },
-                Benchmarks = new List<BenchmarkJsonResult>()
+                Benchmarks = []
             };
 
             // Group results by type and method
-            var groupedResults = summary.Results
+            IEnumerable<IGrouping<string, BenchmarkResult>> groupedResults = summary.Results
                 .GroupBy(r => r.BenchmarkInfo.Type.FullName);
 
-            foreach (var typeGroup in groupedResults)
+            foreach (IGrouping<string, BenchmarkResult>? typeGroup in groupedResults)
             {
-                foreach (var result in typeGroup)
+                foreach (BenchmarkResult? result in typeGroup)
                 {
                     var jsonResult = new BenchmarkJsonResult
                     {
@@ -159,13 +155,13 @@ namespace Silvanna.Reporting
 
             // Calculate relative performance
             var baselineResults = report.Benchmarks.Where(b => b.IsBaseline).ToList();
-            foreach (var baseline in baselineResults)
+            foreach (BenchmarkJsonResult? baseline in baselineResults)
             {
                 var relatedBenchmarks = report.Benchmarks
                     .Where(b => b.Type == baseline.Type && !b.IsBaseline && b.Success)
                     .ToList();
 
-                foreach (var benchmark in relatedBenchmarks)
+                foreach (BenchmarkJsonResult? benchmark in relatedBenchmarks)
                 {
                     if (baseline.Statistics != null && benchmark.Statistics != null)
                     {
@@ -186,7 +182,7 @@ namespace Silvanna.Reporting
             public double Duration { get; set; }
             public EnvironmentInfo Environment { get; set; } = new();
             public SummaryInfo Summary { get; set; } = new();
-            public List<BenchmarkJsonResult> Benchmarks { get; set; } = new();
+            public List<BenchmarkJsonResult> Benchmarks { get; set; } = [];
         }
 
         private class EnvironmentInfo

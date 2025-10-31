@@ -1,12 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using Silvanna.Core.Engine;
 using System.Net.Http;
 using System.Net.Http.Json;
-using System.Text;
 using System.Text.Json;
-using System.Threading.Tasks;
-using Silvanna.Core.Engine;
 
 namespace Silvanna.Cloud
 {
@@ -50,7 +45,7 @@ namespace Silvanna.Cloud
         {
             try
             {
-                var payload = new CloudBenchmarkPayload
+                CloudBenchmarkPayload payload = new()
                 {
                     RunId = Guid.NewGuid().ToString(),
                     RunName = runName ?? $"Run-{DateTime.UtcNow:yyyyMMdd-HHmmss}",
@@ -71,11 +66,11 @@ namespace Silvanna.Cloud
                 };
 
                 // Upload to dashboard
-                var response = await _httpClient.PostAsJsonAsync("/api/v1/benchmarks", payload, _jsonOptions);
-                
+                HttpResponseMessage response = await _httpClient.PostAsJsonAsync("/api/v1/benchmarks", payload, _jsonOptions);
+
                 if (response.IsSuccessStatusCode)
                 {
-                    var result = await response.Content.ReadFromJsonAsync<CloudUploadResult>(_jsonOptions);
+                    CloudUploadResult? result = await response.Content.ReadFromJsonAsync<CloudUploadResult>(_jsonOptions);
                     if (result != null)
                     {
                         Console.WriteLine($"☁️ Results uploaded to dashboard: {result.DashboardUrl}");
@@ -107,11 +102,11 @@ namespace Silvanna.Cloud
         {
             try
             {
-                var response = await _httpClient.GetAsync($"/api/v1/projects/{projectId}/history?days={days}");
-                
+                HttpResponseMessage response = await _httpClient.GetAsync($"/api/v1/projects/{projectId}/history?days={days}");
+
                 if (response.IsSuccessStatusCode)
                 {
-                    var data = await response.Content.ReadFromJsonAsync<CloudHistoricalData>(_jsonOptions);
+                    CloudHistoricalData? data = await response.Content.ReadFromJsonAsync<CloudHistoricalData>(_jsonOptions);
                     return data ?? new CloudHistoricalData();
                 }
                 else
@@ -132,7 +127,7 @@ namespace Silvanna.Cloud
         {
             try
             {
-                var response = await _httpClient.PostAsJsonAsync("/api/v1/compare", new
+                HttpResponseMessage response = await _httpClient.PostAsJsonAsync("/api/v1/compare", new
                 {
                     baseRunId,
                     compareRunId
@@ -140,7 +135,7 @@ namespace Silvanna.Cloud
 
                 if (response.IsSuccessStatusCode)
                 {
-                    var result = await response.Content.ReadFromJsonAsync<ComparisonResult>(_jsonOptions);
+                    ComparisonResult? result = await response.Content.ReadFromJsonAsync<ComparisonResult>(_jsonOptions);
                     return result?.ReportUrl ?? "";
                 }
                 else
@@ -161,7 +156,7 @@ namespace Silvanna.Cloud
         {
             try
             {
-                var response = await _httpClient.PostAsJsonAsync("/api/v1/alerts/subscribe", subscription, _jsonOptions);
+                HttpResponseMessage response = await _httpClient.PostAsJsonAsync("/api/v1/alerts/subscribe", subscription, _jsonOptions);
                 return response.IsSuccessStatusCode;
             }
             catch
@@ -186,7 +181,7 @@ namespace Silvanna.Cloud
                 P99 = r.Statistics.P99,
                 OpsPerSecond = r.Statistics.OpsPerSecond,
                 MemoryAllocated = r.MemoryStatistics?.BytesAllocatedPerOperation ?? 0,
-                Parameters = r.ParameterSet?.Values ?? new Dictionary<string, object?>()
+                Parameters = r.ParameterSet?.Values ?? []
             }).ToList();
         }
 
@@ -229,7 +224,7 @@ namespace Silvanna.Cloud
         /// <summary>
         /// Gets or sets custom metadata.
         /// </summary>
-        public Dictionary<string, object> Metadata { get; set; } = new();
+        public Dictionary<string, object> Metadata { get; set; } = [];
 
         /// <summary>
         /// Gets or sets whether to automatically upload results.
@@ -251,8 +246,8 @@ namespace Silvanna.Cloud
         public string CommitHash { get; set; } = "";
         public DateTime Timestamp { get; set; }
         public CloudEnvironmentInfo Environment { get; set; } = new();
-        public List<CloudBenchmarkResult> Results { get; set; } = new();
-        public Dictionary<string, object> Metadata { get; set; } = new();
+        public List<CloudBenchmarkResult> Results { get; set; } = [];
+        public Dictionary<string, object> Metadata { get; set; } = [];
     }
 
     public class CloudEnvironmentInfo
@@ -278,7 +273,7 @@ namespace Silvanna.Cloud
         public double P99 { get; set; }
         public double OpsPerSecond { get; set; }
         public long MemoryAllocated { get; set; }
-        public Dictionary<string, object?> Parameters { get; set; } = new();
+        public Dictionary<string, object?> Parameters { get; set; } = [];
     }
 
     public class CloudUploadResult
@@ -287,14 +282,14 @@ namespace Silvanna.Cloud
         public string RunId { get; set; } = "";
         public string DashboardUrl { get; set; } = "";
         public string ComparisonUrl { get; set; } = "";
-        public List<string> Warnings { get; set; } = new();
+        public List<string> Warnings { get; set; } = [];
     }
 
     public class CloudHistoricalData
     {
         public string ProjectId { get; set; } = "";
-        public List<HistoricalRun> Runs { get; set; } = new();
-        public Dictionary<string, TrendData> Trends { get; set; } = new();
+        public List<HistoricalRun> Runs { get; set; } = [];
+        public Dictionary<string, TrendData> Trends { get; set; } = [];
     }
 
     public class HistoricalRun
@@ -304,7 +299,7 @@ namespace Silvanna.Cloud
         public DateTime Timestamp { get; set; }
         public string BranchName { get; set; } = "";
         public string CommitHash { get; set; } = "";
-        public List<CloudBenchmarkResult> Results { get; set; } = new();
+        public List<CloudBenchmarkResult> Results { get; set; } = [];
     }
 
     public class TrendData

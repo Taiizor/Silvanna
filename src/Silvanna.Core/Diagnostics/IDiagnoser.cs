@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Silvanna.Core.Engine;
 
 namespace Silvanna.Core.Diagnostics
@@ -74,17 +72,17 @@ namespace Silvanna.Core.Diagnostics
         /// <summary>
         /// Gets or sets the collected metrics.
         /// </summary>
-        public Dictionary<string, object> Metrics { get; set; } = new();
+        public Dictionary<string, object> Metrics { get; set; } = [];
 
         /// <summary>
         /// Gets or sets detailed data points.
         /// </summary>
-        public List<DataPoint> DataPoints { get; set; } = new();
+        public List<DataPoint> DataPoints { get; set; } = [];
 
         /// <summary>
         /// Gets or sets any warnings or issues detected.
         /// </summary>
-        public List<string> Warnings { get; set; } = new();
+        public List<string> Warnings { get; set; } = [];
     }
 
     /// <summary>

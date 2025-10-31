@@ -1,10 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
+using Silvanna.Core.Engine;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Silvanna.Core.Engine;
 
 namespace Silvanna.Core.Baseline
 {
@@ -26,9 +23,9 @@ namespace Silvanna.Core.Baseline
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "Silvanna",
                 "Baselines");
-            
+
             Directory.CreateDirectory(_baselineDirectory);
-            _baselines = new Dictionary<string, BaselineData>();
+            _baselines = [];
             LoadBaselines();
         }
 
@@ -38,9 +35,11 @@ namespace Silvanna.Core.Baseline
         public void SaveBaseline(string name, BenchmarkSummary summary, string? description = null)
         {
             if (string.IsNullOrWhiteSpace(name))
+            {
                 throw new ArgumentException("Baseline name cannot be empty.", nameof(name));
+            }
 
-            var baseline = new BaselineData
+            BaselineData baseline = new()
             {
                 Name = name,
                 Description = description ?? $"Baseline created at {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}",
@@ -52,17 +51,17 @@ namespace Silvanna.Core.Baseline
                     Runtime = summary.Environment.Runtime,
                     MachineName = summary.Environment.MachineName
                 },
-                Results = new List<BaselineResult>()
+                Results = []
             };
 
-            foreach (var result in summary.Results.Where(r => r.IsSuccess))
+            foreach (BenchmarkResult? result in summary.Results.Where(r => r.IsSuccess))
             {
                 baseline.Results.Add(new BaselineResult
                 {
                     BenchmarkName = result.DisplayName,
                     TypeName = result.BenchmarkInfo.Type.FullName ?? result.BenchmarkInfo.Type.Name,
                     MethodName = result.BenchmarkInfo.Method.Name,
-                    Parameters = result.ParameterSet?.Values ?? new Dictionary<string, object?>(),
+                    Parameters = result.ParameterSet?.Values ?? [],
                     Mean = result.Statistics.Mean,
                     Median = result.Statistics.Median,
                     StdDev = result.Statistics.StdDev,
@@ -74,7 +73,7 @@ namespace Silvanna.Core.Baseline
 
             _baselines[name] = baseline;
             SaveToFile(baseline);
-            
+
             Console.WriteLine($"✅ Baseline '{name}' saved with {baseline.Results.Count} benchmarks");
         }
 
@@ -83,22 +82,22 @@ namespace Silvanna.Core.Baseline
         /// </summary>
         public BaselineComparison CompareWithBaseline(string baselineName, BenchmarkSummary currentResults)
         {
-            if (!_baselines.TryGetValue(baselineName, out var baseline))
+            if (!_baselines.TryGetValue(baselineName, out BaselineData? baseline))
             {
                 throw new ArgumentException($"Baseline '{baselineName}' not found.", nameof(baselineName));
             }
 
-            var comparison = new BaselineComparison
+            BaselineComparison comparison = new()
             {
                 BaselineName = baselineName,
                 BaselineDate = baseline.CreatedAt,
                 CurrentDate = DateTime.UtcNow,
-                Comparisons = new List<BenchmarkComparison>()
+                Comparisons = []
             };
 
-            foreach (var currentResult in currentResults.Results.Where(r => r.IsSuccess))
+            foreach (BenchmarkResult? currentResult in currentResults.Results.Where(r => r.IsSuccess))
             {
-                var baselineResult = baseline.Results.FirstOrDefault(b =>
+                BaselineResult baselineResult = baseline.Results.FirstOrDefault(b =>
                     b.BenchmarkName == currentResult.DisplayName ||
                     (b.TypeName == (currentResult.BenchmarkInfo.Type.FullName ?? currentResult.BenchmarkInfo.Type.Name) &&
                      b.MethodName == currentResult.BenchmarkInfo.Method.Name));
@@ -106,19 +105,19 @@ namespace Silvanna.Core.Baseline
                 if (baselineResult != null)
                 {
                     var speedup = baselineResult.Mean / currentResult.Statistics.Mean;
-                    var percentChange = ((currentResult.Statistics.Mean - baselineResult.Mean) / baselineResult.Mean) * 100;
+                    var percentChange = (currentResult.Statistics.Mean - baselineResult.Mean) / baselineResult.Mean * 100;
                     var isRegression = false;
                     var threshold = 0.1; // 10% threshold
 
                     // Statistical significance check using t-test approximation
                     var pooledStdDev = Math.Sqrt(
                         (Math.Pow(baselineResult.StdDev, 2) + Math.Pow(currentResult.Statistics.StdDev, 2)) / 2);
-                    
-                    var tScore = Math.Abs(currentResult.Statistics.Mean - baselineResult.Mean) / 
+
+                    var tScore = Math.Abs(currentResult.Statistics.Mean - baselineResult.Mean) /
                                 (pooledStdDev * Math.Sqrt(2.0 / _baselines.Count));
-                    
+
                     var isSignificant = tScore > 2.0; // Approximately 95% confidence
-                    
+
                     if (isSignificant && speedup < (1 - threshold))
                     {
                         isRegression = true;
@@ -142,8 +141,8 @@ namespace Silvanna.Core.Baseline
 
             comparison.TotalRegressions = comparison.Comparisons.Count(c => c.IsRegression);
             comparison.TotalImprovements = comparison.Comparisons.Count(c => c.IsImprovement);
-            comparison.AverageSpeedup = comparison.Comparisons.Any() 
-                ? comparison.Comparisons.Average(c => c.Speedup) 
+            comparison.AverageSpeedup = comparison.Comparisons.Any()
+                ? comparison.Comparisons.Average(c => c.Speedup)
                 : 1.0;
 
             return comparison;
@@ -192,7 +191,9 @@ namespace Silvanna.Core.Baseline
         private void LoadBaselines()
         {
             if (!Directory.Exists(_baselineDirectory))
+            {
                 return;
+            }
 
             var files = Directory.GetFiles(_baselineDirectory, "*.baseline.json");
             foreach (var file in files)
@@ -200,7 +201,7 @@ namespace Silvanna.Core.Baseline
                 try
                 {
                     var json = File.ReadAllText(file);
-                    var baseline = JsonSerializer.Deserialize<BaselineData>(json);
+                    BaselineData? baseline = JsonSerializer.Deserialize<BaselineData>(json);
                     if (baseline != null && !string.IsNullOrEmpty(baseline.Name))
                     {
                         _baselines[baseline.Name] = baseline;
@@ -216,8 +217,8 @@ namespace Silvanna.Core.Baseline
         private void SaveToFile(BaselineData baseline)
         {
             var filePath = GetBaselineFilePath(baseline.Name);
-            var json = JsonSerializer.Serialize(baseline, new JsonSerializerOptions 
-            { 
+            var json = JsonSerializer.Serialize(baseline, new JsonSerializerOptions
+            {
                 WriteIndented = true,
                 Converters = { new JsonStringEnumConverter() }
             });
@@ -232,8 +233,8 @@ namespace Silvanna.Core.Baseline
 
         private string GenerateComparisonHtml(BaselineComparison comparison)
         {
-            var sb = new System.Text.StringBuilder();
-            
+            StringBuilder sb = new();
+
             sb.AppendLine("<!DOCTYPE html>");
             sb.AppendLine("<html><head>");
             sb.AppendLine("<title>Silvanna Baseline Comparison</title>");
@@ -256,7 +257,7 @@ namespace Silvanna.Core.Baseline
                 .badge-regression { background: #f8d7da; color: #721c24; }
             </style>");
             sb.AppendLine("</head><body>");
-            
+
             sb.AppendLine($"<h1>Performance Baseline Comparison</h1>");
             sb.AppendLine($"<div class='summary'>");
             sb.AppendLine($"<h2>Summary</h2>");
@@ -265,7 +266,7 @@ namespace Silvanna.Core.Baseline
             sb.AppendLine($"<div class='metric'><div class='value regression'>{comparison.TotalRegressions}</div><div>Regressions</div></div>");
             sb.AppendLine($"<div class='metric'><div>Baseline: {comparison.BaselineName} ({comparison.BaselineDate:yyyy-MM-dd})</div></div>");
             sb.AppendLine("</div>");
-            
+
             sb.AppendLine("<table>");
             sb.AppendLine("<thead><tr>");
             sb.AppendLine("<th>Benchmark</th>");
@@ -276,8 +277,8 @@ namespace Silvanna.Core.Baseline
             sb.AppendLine("<th>Status</th>");
             sb.AppendLine("</tr></thead>");
             sb.AppendLine("<tbody>");
-            
-            foreach (var comp in comparison.Comparisons.OrderBy(c => c.Speedup))
+
+            foreach (BenchmarkComparison? comp in comparison.Comparisons.OrderBy(c => c.Speedup))
             {
                 sb.AppendLine("<tr>");
                 sb.AppendLine($"<td>{comp.BenchmarkName}</td>");
@@ -288,41 +289,66 @@ namespace Silvanna.Core.Baseline
                 sb.AppendLine($"<td>{GetStatusBadge(comp)}</td>");
                 sb.AppendLine("</tr>");
             }
-            
+
             sb.AppendLine("</tbody></table>");
             sb.AppendLine("</body></html>");
-            
+
             return sb.ToString();
         }
 
         private string GetColorClass(double speedup)
         {
-            if (speedup > 1.1) return "improvement";
-            if (speedup < 0.9) return "regression";
+            if (speedup > 1.1)
+            {
+                return "improvement";
+            }
+
+            if (speedup < 0.9)
+            {
+                return "regression";
+            }
+
             return "neutral";
         }
 
         private string GetStatusBadge(BenchmarkComparison comp)
         {
             if (comp.IsRegression)
+            {
                 return "<span class='badge badge-regression'>⚠️ REGRESSION</span>";
+            }
+
             if (comp.IsImprovement)
+            {
                 return "<span class='badge badge-improvement'>✅ IMPROVED</span>";
+            }
+
             if (comp.IsStatisticallySignificant)
+            {
                 return "<span class='badge'>Changed</span>";
+            }
+
             return "";
         }
 
         private string FormatTime(double nanoseconds)
         {
             if (nanoseconds < 1_000)
+            {
                 return $"{nanoseconds:F1} ns";
+            }
             else if (nanoseconds < 1_000_000)
+            {
                 return $"{nanoseconds / 1_000:F3} μs";
+            }
             else if (nanoseconds < 1_000_000_000)
+            {
                 return $"{nanoseconds / 1_000_000:F3} ms";
+            }
             else
+            {
                 return $"{nanoseconds / 1_000_000_000:F3} s";
+            }
         }
     }
 
@@ -332,7 +358,7 @@ namespace Silvanna.Core.Baseline
         public string Description { get; set; } = "";
         public DateTime CreatedAt { get; set; }
         public BaselineEnvironment Environment { get; set; } = new();
-        public List<BaselineResult> Results { get; set; } = new();
+        public List<BaselineResult> Results { get; set; } = [];
     }
 
     public class BaselineEnvironment
@@ -348,7 +374,7 @@ namespace Silvanna.Core.Baseline
         public string BenchmarkName { get; set; } = "";
         public string TypeName { get; set; } = "";
         public string MethodName { get; set; } = "";
-        public Dictionary<string, object?> Parameters { get; set; } = new();
+        public Dictionary<string, object?> Parameters { get; set; } = [];
         public double Mean { get; set; }
         public double Median { get; set; }
         public double StdDev { get; set; }
@@ -370,7 +396,7 @@ namespace Silvanna.Core.Baseline
         public string BaselineName { get; set; } = "";
         public DateTime BaselineDate { get; set; }
         public DateTime CurrentDate { get; set; }
-        public List<BenchmarkComparison> Comparisons { get; set; } = new();
+        public List<BenchmarkComparison> Comparisons { get; set; } = [];
         public int TotalRegressions { get; set; }
         public int TotalImprovements { get; set; }
         public double AverageSpeedup { get; set; }

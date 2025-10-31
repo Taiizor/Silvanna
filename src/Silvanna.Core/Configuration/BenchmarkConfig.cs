@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace Silvanna.Core.Configuration
 {
     /// <summary>
@@ -120,8 +117,8 @@ namespace Silvanna.Core.Configuration
     public class BenchmarkConfigBuilder
     {
         private readonly BenchmarkConfig _config = new();
-        private readonly List<Type> _diagnosers = new();
-        private readonly List<Type> _reporters = new();
+        private readonly List<Type> _diagnosers = [];
+        private readonly List<Type> _reporters = [];
 
         /// <summary>
         /// Sets the warmup count.
@@ -191,9 +188,11 @@ namespace Silvanna.Core.Configuration
         /// </summary>
         public BenchmarkConfigBuilder WithConfidenceLevel(double level)
         {
-            if (level <= 0 || level >= 1)
+            if (level is <= 0 or >= 1)
+            {
                 throw new ArgumentOutOfRangeException(nameof(level), "Confidence level must be between 0 and 1.");
-            
+            }
+
             _config.ConfidenceLevel = level;
             return this;
         }

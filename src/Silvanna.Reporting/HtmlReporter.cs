@@ -1,10 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text;
 using Silvanna.Core.Engine;
 using Silvanna.Core.Reporting;
+using System.Text;
 
 namespace Silvanna.Reporting
 {
@@ -14,7 +10,7 @@ namespace Silvanna.Reporting
     public class HtmlReporter : IReporter
     {
         private readonly string _outputPath;
-        private readonly List<BenchmarkResult> _results = new();
+        private readonly List<BenchmarkResult> _results = [];
         private DateTime _startTime;
 
         /// <summary>
@@ -42,15 +38,15 @@ namespace Silvanna.Reporting
         /// <inheritdoc/>
         public void ReportSummary(BenchmarkSummary summary)
         {
-            var html = GenerateHtml(summary);
+            string html = GenerateHtml(summary);
             File.WriteAllText(_outputPath, html);
             Console.WriteLine($"HTML report saved to: {Path.GetFullPath(_outputPath)}");
         }
 
         private string GenerateHtml(BenchmarkSummary summary)
         {
-            var sb = new StringBuilder();
-            
+            StringBuilder sb = new();
+
             sb.AppendLine("<!DOCTYPE html>");
             sb.AppendLine("<html lang=\"en\">");
             sb.AppendLine("<head>");
@@ -62,12 +58,12 @@ namespace Silvanna.Reporting
             sb.AppendLine("    </style>");
             sb.AppendLine("</head>");
             sb.AppendLine("<body>");
-            
+
             // Header
             sb.AppendLine("    <div class=\"container\">");
             sb.AppendLine("        <h1>Silvanna Benchmark Report</h1>");
             sb.AppendLine($"        <div class=\"info\">Generated: {DateTime.Now:yyyy-MM-dd HH:mm:ss}</div>");
-            
+
             // Environment Info
             sb.AppendLine("        <div class=\"section\">");
             sb.AppendLine("            <h2>Environment Information</h2>");
@@ -79,12 +75,12 @@ namespace Silvanna.Reporting
             sb.AppendLine($"                <tr><td>Machine</td><td>{summary.Environment.MachineName}</td></tr>");
             sb.AppendLine("            </table>");
             sb.AppendLine("        </div>");
-            
+
             // Results by Type
             var groupedResults = summary.Results
                 .Where(r => r.IsSuccess)
                 .GroupBy(r => r.BenchmarkInfo.Type.Name);
-            
+
             foreach (var group in groupedResults)
             {
                 sb.AppendLine($"        <div class=\"section\">");
@@ -98,8 +94,8 @@ namespace Silvanna.Reporting
                 sb.AppendLine("                        <th>StdDev</th>");
                 sb.AppendLine("                        <th>Median</th>");
                 sb.AppendLine("                        <th>Ops/Sec</th>");
-                
-                var hasMemory = group.Any(r => r.MemoryStatistics != null);
+
+                bool hasMemory = group.Any(r => r.MemoryStatistics != null);
                 if (hasMemory)
                 {
                     sb.AppendLine("                        <th>Allocated</th>");
@@ -107,11 +103,11 @@ namespace Silvanna.Reporting
                     sb.AppendLine("                        <th>Gen1</th>");
                     sb.AppendLine("                        <th>Gen2</th>");
                 }
-                
+
                 sb.AppendLine("                    </tr>");
                 sb.AppendLine("                </thead>");
                 sb.AppendLine("                <tbody>");
-                
+
                 foreach (var result in group)
                 {
                     sb.AppendLine("                    <tr>");
@@ -121,7 +117,7 @@ namespace Silvanna.Reporting
                     sb.AppendLine($"                        <td>{FormatTime(result.Statistics.StdDev)}</td>");
                     sb.AppendLine($"                        <td>{FormatTime(result.Statistics.Median)}</td>");
                     sb.AppendLine($"                        <td>{result.Statistics.OpsPerSecond:N0}</td>");
-                    
+
                     if (hasMemory)
                     {
                         if (result.MemoryStatistics != null)
@@ -136,17 +132,17 @@ namespace Silvanna.Reporting
                             sb.AppendLine("                        <td>-</td><td>-</td><td>-</td><td>-</td>");
                         }
                     }
-                    
+
                     sb.AppendLine("                    </tr>");
                 }
-                
+
                 sb.AppendLine("                </tbody>");
                 sb.AppendLine("            </table>");
                 sb.AppendLine("        </div>");
             }
-            
+
             // Errors if any
-            var errors = summary.Results.Where(r => !r.IsSuccess).ToList();
+            List<BenchmarkResult> errors = summary.Results.Where(r => !r.IsSuccess).ToList();
             if (errors.Any())
             {
                 sb.AppendLine("        <div class=\"section error\">");
@@ -159,11 +155,11 @@ namespace Silvanna.Reporting
                 sb.AppendLine("            </ul>");
                 sb.AppendLine("        </div>");
             }
-            
+
             sb.AppendLine("    </div>");
             sb.AppendLine("</body>");
             sb.AppendLine("</html>");
-            
+
             return sb.ToString();
         }
 
@@ -278,27 +274,45 @@ namespace Silvanna.Reporting
         private string FormatTime(double nanoseconds)
         {
             if (nanoseconds < 1_000)
+            {
                 return $"{nanoseconds:F1} ns";
+            }
             else if (nanoseconds < 1_000_000)
+            {
                 return $"{nanoseconds / 1_000:F3} μs";
+            }
             else if (nanoseconds < 1_000_000_000)
+            {
                 return $"{nanoseconds / 1_000_000:F3} ms";
+            }
             else
+            {
                 return $"{nanoseconds / 1_000_000_000:F3} s";
+            }
         }
 
         private string FormatBytes(long bytes)
         {
             if (bytes == 0)
+            {
                 return "0 B";
+            }
             else if (bytes < 1024)
+            {
                 return $"{bytes} B";
+            }
             else if (bytes < 1024 * 1024)
+            {
                 return $"{bytes / 1024.0:F1} KB";
+            }
             else if (bytes < 1024 * 1024 * 1024)
+            {
                 return $"{bytes / (1024.0 * 1024.0):F1} MB";
+            }
             else
+            {
                 return $"{bytes / (1024.0 * 1024.0 * 1024.0):F1} GB";
+            }
         }
     }
 }

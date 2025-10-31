@@ -90,7 +90,7 @@ namespace Silvanna.Core.Tests
         public void Should_Calculate_Percentiles()
         {
             // Arrange
-            var values = new double[100];
+            double[] values = new double[100];
             for (int i = 0; i < 100; i++)
             {
                 values[i] = i + 1.0; // 1 to 100
