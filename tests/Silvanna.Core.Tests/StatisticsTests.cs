@@ -85,7 +85,7 @@ namespace Silvanna.Core.Tests
             var stats = Statistics.Calculate(measurements);
             
             // Assert
-            stats.OpsPerSecond.Should().BeApproximately(1_000_000, 0.01); // 1000 ops/sec for 1ms per op
+            stats.OpsPerSecond.Should().BeApproximately(1_000, 0.01); // 1000 ops/sec for 1ms per op
         }
 
         [Fact]
