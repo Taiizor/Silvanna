@@ -9,6 +9,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Silvanna.Core\Silvanna.Core.csproj" />
+    <ProjectReference Include="..\..\src\Silvanna.Diagnostics\Silvanna.Diagnostics.csproj" />
+    <ProjectReference Include="..\..\src\Silvanna.Reporting\Silvanna.Reporting.csproj" />
   </ItemGroup>
 
 </Project>

@@ -9,6 +9,8 @@ using Silvanna.Attributes;
 using Silvanna.Core.Engine;
 using Silvanna.Core.Configuration;
 using Silvanna.Core.Reporting;
+using Silvanna.Core.Analysis;
+using Silvanna.Core.Diagnostics;
 
 namespace Silvanna
 {
@@ -19,6 +21,7 @@ namespace Silvanna
     {
         private readonly BenchmarkConfig _config;
         private readonly List<IReporter> _reporters;
+        private readonly List<IDiagnoser> _diagnosers;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="BenchmarkRunner"/> class with default configuration.
@@ -34,6 +37,25 @@ namespace Silvanna
         {
             _config = config ?? throw new ArgumentNullException(nameof(config));
             _reporters = new List<IReporter> { new ConsoleReporter() };
+            _diagnosers = new List<IDiagnoser>();
+        }
+
+        /// <summary>
+        /// Adds a diagnoser to the benchmark runner.
+        /// </summary>
+        public BenchmarkRunner AddDiagnoser(IDiagnoser diagnoser)
+        {
+            _diagnosers.Add(diagnoser);
+            return this;
+        }
+
+        /// <summary>
+        /// Adds a reporter to the benchmark runner.
+        /// </summary>
+        public BenchmarkRunner AddReporter(IReporter reporter)
+        {
+            _reporters.Add(reporter);
+            return this;
         }
 
         /// <summary>
@@ -240,9 +262,21 @@ namespace Silvanna
                 }
             }
 
-            // Calculate statistics
+            // Calculate statistics and detect outliers
             foreach (var result in summary.Results)
             {
+                if (result.IsSuccess && _config.DetectOutliers && result.Measurements.Count >= 5)
+                {
+                    // Detect and remove outliers
+                    var outlierAnalysis = OutlierDetector.DetectOutliersMultiMethod(result.Measurements);
+                    
+                    if (outlierAnalysis.OutlierPercentage > 0)
+                    {
+                        Console.WriteLine($"  Detected {outlierAnalysis.ConsensusOutliers.Count} outliers ({outlierAnalysis.OutlierPercentage:F1}%) in {result.DisplayName}");
+                        result.Measurements = outlierAnalysis.CleanMeasurements;
+                    }
+                }
+                
                 result.Statistics = Statistics.Calculate(result.Measurements);
             }
 

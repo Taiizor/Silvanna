@@ -5,6 +5,8 @@ using System.Text;
 using Silvanna;
 using Silvanna.Attributes;
 using Silvanna.Core.Configuration;
+using Silvanna.Reporting;
+using Silvanna.Diagnostics;
 
 namespace BasicBenchmarks
 {
@@ -17,7 +19,7 @@ namespace BasicBenchmarks
             // Run with default configuration
             var summary = BenchmarkRunner.Run<StringConcatenationBenchmarks>();
             
-            // Run with custom configuration
+            // Run with custom configuration and new features
             var config = BenchmarkConfig.CreateBuilder()
                 .WithWarmupCount(3)
                 .WithIterationCount(10)
@@ -25,8 +27,18 @@ namespace BasicBenchmarks
                 .WithRunStrategy(RunStrategy.Throughput)
                 .Build();
 
-            BenchmarkRunner.Run<CollectionBenchmarks>(config);
-            BenchmarkRunner.Run<LinqBenchmarks>(config);
+            // Test new reporters and diagnosers
+            var runner = new BenchmarkRunner(config)
+                .AddReporter(new JsonReporter())
+                .AddReporter(new CsvReporter(includeRawMeasurements: true))
+                .AddReporter(new HtmlReporter())
+                .AddReporter(new MarkdownReporter())
+                .AddDiagnoser(new ThreadingDiagnoser())
+                .AddDiagnoser(new JitDiagnoser());
+
+            Console.WriteLine("\nRunning benchmarks with all reporters and diagnosers...");
+            runner.RunBenchmarks<CollectionBenchmarks>();
+            runner.RunBenchmarks<LinqBenchmarks>();
             
             Console.WriteLine("\nPress any key to exit...");
             Console.ReadKey();
