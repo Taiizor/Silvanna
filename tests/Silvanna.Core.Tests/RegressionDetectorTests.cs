@@ -109,8 +109,10 @@ namespace Silvanna.Core.Tests
 
         private BenchmarkSummary CreateBenchmarkSummary(double meanTime)
         {
-            var summary = new BenchmarkSummary();
-            summary.Environment = new EnvironmentInfo();
+            var summary = new BenchmarkSummary
+            {
+                Environment = new EnvironmentInfo()
+            };
 
             var result = new BenchmarkResult
             {

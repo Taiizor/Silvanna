@@ -79,8 +79,10 @@ namespace Silvanna.Reporting
                 .GroupBy(r => r.BenchmarkInfo.Type.FullName ?? r.BenchmarkInfo.Type.Name)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
-            foreach (var (typeName, typeResults) in groupedResults)
+            foreach (var kvp in groupedResults)
             {
+                var typeName = kvp.Key;
+                var typeResults = kvp.Value;
                 var baseline = typeResults.FirstOrDefault(r => r.BenchmarkInfo.IsBaseline && r.IsSuccess);
                 
                 foreach (var result in typeResults)

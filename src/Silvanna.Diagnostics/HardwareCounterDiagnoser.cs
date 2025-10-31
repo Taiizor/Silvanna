@@ -354,7 +354,8 @@ namespace Silvanna.Diagnostics
             protected override void OnEventWritten(EventWrittenEventArgs eventData)
             {
                 // Process hardware counter events
-                Console.WriteLine($"  [ETW] {eventData.EventName}: {string.Join(", ", eventData.Payload ?? new List<object>())}");
+                var payload = eventData.Payload != null ? string.Join(", ", eventData.Payload) : "no payload";
+                Console.WriteLine($"  [ETW] {eventData.EventName}: {payload}");
             }
         }
 #endif

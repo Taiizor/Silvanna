@@ -101,8 +101,10 @@ namespace Silvanna.Diagnostics
                 DiagnoserName = Name
             };
 
-            foreach (var (benchmark, snapshots) in _snapshots)
+            foreach (var kvp in _snapshots)
             {
+                var benchmark = kvp.Key;
+                var snapshots = kvp.Value;
                 if (snapshots.Count == 0) continue;
 
                 var prefix = $"{benchmark}.";

@@ -32,7 +32,11 @@ namespace Silvanna.Diagnostics
             try
             {
                 var process = Process.GetCurrentProcess();
+#if NET5_0_OR_GREATER
                 _initialJitTime = Environment.TickCount64;
+#else
+                _initialJitTime = Environment.TickCount;
+#endif
             }
             catch
             {
@@ -72,7 +76,11 @@ namespace Silvanna.Diagnostics
             // First iteration might trigger additional JIT compilation
             if (iteration == 0 && _jitInfo.ContainsKey(_currentBenchmark))
             {
+#if NET5_0_OR_GREATER
                 _jitInfo[_currentBenchmark].StartJitTime = Environment.TickCount64;
+#else
+                _jitInfo[_currentBenchmark].StartJitTime = Environment.TickCount;
+#endif
             }
         }
 
@@ -80,7 +88,11 @@ namespace Silvanna.Diagnostics
         {
             if (iteration == 0 && _jitInfo.ContainsKey(_currentBenchmark))
             {
+#if NET5_0_OR_GREATER
                 _jitInfo[_currentBenchmark].EndJitTime = Environment.TickCount64;
+#else
+                _jitInfo[_currentBenchmark].EndJitTime = Environment.TickCount;
+#endif
                 _jitInfo[_currentBenchmark].FirstIterationTime = elapsed;
             }
             else if (_jitInfo.ContainsKey(_currentBenchmark))
@@ -129,8 +141,10 @@ namespace Silvanna.Diagnostics
                 DiagnoserName = Name
             };
 
-            foreach (var (benchmark, info) in _jitInfo)
+            foreach (var kvp in _jitInfo)
             {
+                var benchmark = kvp.Key;
+                var info = kvp.Value;
                 var prefix = $"{benchmark}.";
                 
                 result.Metrics[$"{prefix}IsCompiled"] = info.IsCompiled;
@@ -187,7 +201,11 @@ namespace Silvanna.Diagnostics
             {
                 info.HasAggressiveInlining = (methodImpl.Value & MethodImplOptions.AggressiveInlining) != 0;
                 info.HasNoInlining = (methodImpl.Value & MethodImplOptions.NoInlining) != 0;
+#if NETCOREAPP3_0_OR_GREATER
                 info.HasAggressiveOptimization = (methodImpl.Value & MethodImplOptions.AggressiveOptimization) != 0;
+#else
+                info.HasAggressiveOptimization = false; // Not available in older frameworks
+#endif
             }
 
             // Analyze if method can be inlined
