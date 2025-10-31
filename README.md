@@ -124,7 +124,7 @@ We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) f
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/silvanna.git
+git clone https://github.com/Taiizor/Silvanna.git
 
 # Build the project
 dotnet build
@@ -164,8 +164,8 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 📞 Support
 
-- [GitHub Issues](https://github.com/yourusername/silvanna/issues)
-- [Discussions](https://github.com/yourusername/silvanna/discussions)
+- [GitHub Issues](https://github.com/Taiizor/Silvanna/issues)
+- [Discussions](https://github.com/Taiizor/Silvanna/discussions)
 - [Stack Overflow](https://stackoverflow.com/questions/tagged/silvanna)
 
 ---
