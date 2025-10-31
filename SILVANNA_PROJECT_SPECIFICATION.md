@@ -261,13 +261,13 @@ public class AsyncBenchmarks
 - [x] Time measurement infrastructure
 - [x] Simple console reporter
 - [x] Attribute-based configuration
-- [ ] Basic statistical analysis
+- [x] Basic statistical analysis
 
 ### Phase 2: Enhanced Measurements (v0.4.0 - v0.6.0)
-- [ ] Memory diagnostics
-- [ ] GC pressure analysis
-- [ ] Async/await support
-- [ ] Parametrized benchmarks
+- [x] Memory diagnostics
+- [x] GC pressure analysis
+- [x] Async/await support
+- [x] Parametrized benchmarks
 - [ ] Process isolation
 
 ### Phase 3: Advanced Features (v0.7.0 - v0.9.0)
@@ -278,7 +278,7 @@ public class AsyncBenchmarks
 - [ ] Custom diagnosers API
 
 ### Phase 4: Reporting & Integration (v1.0.0)
-- [ ] HTML report generation
+- [x] HTML report generation
 - [ ] CI/CD integration tools
 - [ ] Performance baseline management
 - [ ] Cloud dashboard integration
