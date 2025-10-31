@@ -273,13 +273,13 @@ public class AsyncBenchmarks
 ### Phase 3: Advanced Features (v0.7.0 - v0.9.0)
 - [ ] Hardware counter support
 - [ ] Multi-targeting support
-- [ ] Advanced statistical analysis
+- [x] Advanced statistical analysis
 - [ ] Regression detection
-- [ ] Custom diagnosers API
+- [x] Custom diagnosers API
 
 ### Phase 4: Reporting & Integration (v1.0.0)
 - [x] HTML report generation
-- [ ] CI/CD integration tools
+- [x] JSON/CSV export for CI/CD integration
 - [ ] Performance baseline management
 - [ ] Cloud dashboard integration
 - [ ] VS/Rider plugin development
