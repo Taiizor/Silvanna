@@ -75,11 +75,11 @@
 ## 🚫 Missing Features
 
 ### Critical Missing Features
-1. **JSON/XML/CSV Reporters** - For CI/CD integration
-2. **Process Isolation** - For accurate measurements
-3. **Outlier Detection** - For statistical accuracy
-4. **Custom Diagnosers API** - For extensibility
-5. **Multi-targeting** - Support for .NET Framework, .NET Standard
+1. **Process Isolation** - For accurate measurements
+2. **Multi-targeting** - Support for .NET Framework, .NET Standard
+3. **Regression Detection** - For performance trend analysis
+4. **Hardware Counter Support** - For CPU-level metrics
+5. **Performance Baseline Management** - For comparing versions
 
 ### Important Missing Dependencies
 - **MathNet.Numerics** - For advanced statistics
