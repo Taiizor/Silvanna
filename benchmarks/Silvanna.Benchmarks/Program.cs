@@ -6,6 +6,7 @@ using Silvanna.Diagnostics;
 using Silvanna.Core.Analysis;
 using Silvanna.Core.Engine;
 using System.Text.Json;
+using Silvanna.Core.Reporting;
 
 namespace Silvanna.Benchmarks;
 

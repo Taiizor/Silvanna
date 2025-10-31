@@ -1,6 +1,6 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.0.31903.59
+# Visual Studio Version 18
+VisualStudioVersion = 18.0.11123.170 d18.0
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{8B5F5A73-2C8F-4D86-B0F3-9C8B6A7C9F2D}"
 EndProject
@@ -24,32 +24,32 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Silvanna", "src\Silvanna\Si
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Silvanna.Benchmarks", "benchmarks\Silvanna.Benchmarks\Silvanna.Benchmarks.csproj", "{C5F6D9E1-2345-6789-ABCD-EF0123456789}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "benchmarks", "benchmarks", "{D6G7E0F2-3456-789A-BCDE-F01234567890}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "benchmarks", "benchmarks", "{4EA10908-B608-40ED-BAE9-D135E4AA3FAA}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "docs", "docs", "{E7H8F1G3-4567-89AB-CDEF-012345678901}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "docs", "docs", "{27A770B1-EF51-4AEF-8890-5C16FC82A459}"
 	ProjectSection(SolutionItems) = preProject
 		docs\getting-started.md = docs\getting-started.md
 		docs\api-reference\index.md = docs\api-reference\index.md
 	EndProjectSection
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{F8I9G2H4-5678-9ABC-DEF0-123456789012}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{7D8739BC-7711-49B1-B59D-87E659AD4259}"
 	ProjectSection(SolutionItems) = preProject
+		.dockerignore = .dockerignore
 		.editorconfig = .editorconfig
-		.gitignore = .gitignore
 		.gitattributes = .gitattributes
+		.gitignore = .gitignore
+		CHANGELOG.md = CHANGELOG.md
+		CODE_OF_CONDUCT.md = CODE_OF_CONDUCT.md
+		CONTRIBUTING.md = CONTRIBUTING.md
 		Directory.Build.props = Directory.Build.props
 		Directory.Packages.props = Directory.Packages.props
 		global.json = global.json
 		LICENSE = LICENSE
-		README.md = README.md
-		CHANGELOG.md = CHANGELOG.md
-		CONTRIBUTING.md = CONTRIBUTING.md
-		CODE_OF_CONDUCT.md = CODE_OF_CONDUCT.md
-		SECURITY.md = SECURITY.md
-		PROJECT_STATUS.md = PROJECT_STATUS.md
-		SILVANNA_PROJECT_SPECIFICATION.md = SILVANNA_PROJECT_SPECIFICATION.md
 		NuGet.Config = NuGet.Config
-		.dockerignore = .dockerignore
+		PROJECT_STATUS.md = PROJECT_STATUS.md
+		README.md = README.md
+		SECURITY.md = SECURITY.md
+		SILVANNA_PROJECT_SPECIFICATION.md = SILVANNA_PROJECT_SPECIFICATION.md
 	EndProjectSection
 EndProject
 Global
@@ -102,7 +102,7 @@ Global
 		{D4E5F6A7-B8C9-0123-DE45-67890123DEF0} = {9C6E6A74-3D9F-5E87-C1F4-A0D9C8B7A6E3}
 		{E5F6A7B8-C9D0-1234-EF56-78901234EF01} = {AC7F7B84-4E9A-6F98-D2F5-B1E0D9C8B7A4}
 		{B4E5C8D0-1234-5678-9ABC-DEF012345679} = {8B5F5A73-2C8F-4D86-B0F3-9C8B6A7C9F2D}
-		{C5F6D9E1-2345-6789-ABCD-EF0123456789} = {D6G7E0F2-3456-789A-BCDE-F01234567890}
+		{C5F6D9E1-2345-6789-ABCD-EF0123456789} = {4EA10908-B608-40ED-BAE9-D135E4AA3FAA}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {F7G8H9I0-J1K2-3L4M-5N6O-7P8Q9R0S1T2U}
