@@ -135,27 +135,27 @@ public class OutlierDetectionBenchmarks
     }
 
     [Benchmark]
-    public List<Measurement> DetectWithIQR()
+    public OutlierAnalysis DetectWithIQR()
     {
-        return OutlierDetector.DetectOutliers(measurements, OutlierMethod.IQR);
+        return OutlierDetector.DetectOutliersIQR(measurements);
     }
 
     [Benchmark]
-    public List<Measurement> DetectWithModifiedZScore()
+    public OutlierAnalysis DetectWithModifiedZScore()
     {
-        return OutlierDetector.DetectOutliers(measurements, OutlierMethod.ModifiedZScore);
+        return OutlierDetector.DetectOutliersModifiedZScore(measurements);
     }
 
     [Benchmark]
-    public List<Measurement> DetectWithGrubbs()
+    public OutlierAnalysis DetectWithGrubbs()
     {
-        return OutlierDetector.DetectOutliers(measurements, OutlierMethod.GrubbsTest);
+        return OutlierDetector.DetectOutliersGrubbs(measurements);
     }
 
     [Benchmark]
-    public List<Measurement> DetectWithConsensus()
+    public CombinedOutlierAnalysis DetectWithMultiMethod()
     {
-        return OutlierDetector.DetectOutliers(measurements, OutlierMethod.Consensus);
+        return OutlierDetector.DetectOutliersMultiMethod(measurements);
     }
 }
 
@@ -191,20 +191,20 @@ public class ReportingBenchmarks
         using var writer = new StreamWriter("test-console.txt");
         var originalOut = Console.Out;
         Console.SetOut(writer);
-        consoleReporter.GenerateReport(summary);
+        consoleReporter.ReportSummary(summary);
         Console.SetOut(originalOut);
     }
 
     [Benchmark]
     public void GenerateJsonReport()
     {
-        jsonReporter.GenerateReport(summary);
+        jsonReporter.ReportSummary(summary);
     }
 
     [Benchmark]
     public void GenerateCsvReport()
     {
-        csvReporter.GenerateReport(summary);
+        csvReporter.ReportSummary(summary);
     }
 
     private BenchmarkSummary CreateSampleSummary()
@@ -307,8 +307,7 @@ public class SerializationBenchmarks
             {
                 Iteration = i,
                 ElapsedNanoseconds = 1000 + i * 5,
-                Operations = 1,
-                GarbageCollections = new Dictionary<int, int> { [0] = 1, [1] = 0, [2] = 0 }
+                Operations = 1
             });
         }
 
