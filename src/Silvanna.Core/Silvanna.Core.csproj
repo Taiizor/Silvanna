@@ -11,8 +11,8 @@
         <Authors>Silvanna Contributors</Authors>
         <Description>High-Performance .NET Benchmarking Library</Description>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
-        <PackageProjectUrl>https://github.com/yourusername/silvanna</PackageProjectUrl>
-        <RepositoryUrl>https://github.com/yourusername/silvanna</RepositoryUrl>
+        <PackageProjectUrl>https://github.com/Taiizor/Silvanna</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/Taiizor/Silvanna</RepositoryUrl>
         <PackageTags>benchmark;performance;testing;diagnostics;profiling</PackageTags>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <NoWarn>$(NoWarn);CS1591</NoWarn>

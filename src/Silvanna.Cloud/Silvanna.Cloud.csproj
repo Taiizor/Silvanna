@@ -12,6 +12,8 @@
         <Description>Cloud dashboard integration for Silvanna benchmarking library</Description>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <PackageProjectUrl>https://github.com/Taiizor/Silvanna</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/Taiizor/Silvanna</RepositoryUrl>
         <NoWarn>$(NoWarn);CS1591</NoWarn>
     </PropertyGroup>
 

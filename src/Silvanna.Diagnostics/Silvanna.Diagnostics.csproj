@@ -11,6 +11,8 @@
         <Authors>Silvanna Contributors</Authors>
         <Description>Diagnostic tools for Silvanna benchmarking library</Description>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageProjectUrl>https://github.com/Taiizor/Silvanna</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/Taiizor/Silvanna</RepositoryUrl>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <NoWarn>$(NoWarn);CS1591</NoWarn>
     </PropertyGroup>

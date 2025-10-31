@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
         <TargetFrameworks>net8.0;net6.0;netstandard2.1;net472</TargetFrameworks>
@@ -12,6 +12,8 @@
         <Description>Reporting tools for Silvanna benchmarking library</Description>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <PackageProjectUrl>https://github.com/Taiizor/Silvanna</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/Taiizor/Silvanna</RepositoryUrl>
         <NoWarn>$(NoWarn);CS1591</NoWarn>
     </PropertyGroup>
 
