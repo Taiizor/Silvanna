@@ -10,7 +10,7 @@
 
     <ItemGroup>
         <PackageReference Include="System.Reflection.Emit" Version="4.7.0" />
-        <PackageReference Include="System.Text.Json" Version="10.0.0-rc.2.25502.107" />
+        <PackageReference Include="System.Text.Json" Version="10.0.0-rtm.25513.102" />
         <PackageReference Include="System.Runtime.CompilerServices.Unsafe" Version="6.1.2" />
         <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.10" />
     </ItemGroup>
